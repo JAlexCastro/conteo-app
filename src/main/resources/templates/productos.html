@@ -26,333 +26,319 @@
 
         <main class="page-content">
 
-            <div class="stock-page">
+            <!-- ENCABEZADO -->
+            <div class="stock-heading">
 
-                <!-- ENCABEZADO -->
-                <div class="stock-heading">
-                    <div>
-                        <h1>Gestión de Productos</h1>
-                        <p>Registra, consulta y administra los productos del stock.</p>
-                    </div>
-
-                    <span class="result-count">
-                        <strong th:text="${productos.size()}">0</strong>
-                        productos
-                    </span>
+                <div>
+                    <h2>Gestión de Productos</h2>
+                    <p>Registra, consulta y administra los productos del stock.</p>
                 </div>
 
-                <!-- MENSAJES -->
-                <div th:if="${mensaje}"
-                     class="alert success"
-                     th:text="${mensaje}">
-                </div>
-
-                <div th:if="${error}"
-                     class="alert error"
-                     th:text="${error}">
-                </div>
-
-                <!-- ADMINISTRACIÓN DEL STOCK -->
-                <section class="stock-toolbar">
-
-                    <div class="toolbar-info">
-                        <div class="toolbar-icon">▦</div>
-
-                        <div>
-                            <h2>Administración del stock</h2>
-                            <p>
-                                Importa, exporta o registra productos
-                                individualmente.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="toolbar-actions">
-
-                        <!-- NUEVO PRODUCTO -->
-                        <button type="button"
-                                class="btn btn-primary"
-                                id="btnNuevoProducto">
-                            + Nuevo producto
-                        </button>
-
-                        <!-- IMPORTAR EXCEL -->
-                        <form th:action="@{/productos/importar}"
-                              method="post"
-                              enctype="multipart/form-data"
-                              id="formImportarExcel">
-
-                            <input type="file"
-                                   id="archivoExcel"
-                                   name="archivo"
-                                   accept=".xlsx"
-                                   hidden
-                                   required>
-
-                            <button type="button"
-                                    class="btn btn-outline"
-                                    id="btnImportarExcel">
-                                Importar Excel
-                            </button>
-
-                        </form>
-
-                        <!-- EXPORTAR EXCEL -->
-                        <a th:href="@{/productos/exportar}"
-                           class="btn btn-outline">
-                            Exportar Excel
-                        </a>
-
-                    </div>
-
-                    <p>
-                        La importación reemplaza el stock actual después
-                        de validar correctamente el archivo.
-                    </p>
-
-                </section>
-
-                <!-- FORMULARIO DE PRODUCTO -->
-                <section class="product-form-card"
-                         id="formProducto"
-                         th:attr="data-editing=${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)}"
-                         hidden>
-
-                    <div class="form-header">
-
-                        <h3 id="tituloFormulario"
-                            th:text="${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)
-                                ? 'Editar producto'
-                                : 'Registrar producto'}">
-                            Registrar producto
-                        </h3>
-
-                        <button type="button"
-                                class="btn-close"
-                                id="btnCancelarProducto"
-                                aria-label="Cerrar">
-                            ×
-                        </button>
-
-                    </div>
-
-                    <form th:action="@{/productos/guardar}"
-                          th:object="${producto}"
-                          method="post"
-                          id="formGuardarProducto">
-
-                        <input type="hidden"
-                               name="codigoOriginal"
-                               th:value="${codigoOriginal}">
-
-                        <div class="form-grid">
-
-                            <div class="form-group">
-                                <label for="codigo">Código *</label>
-
-                                <input type="text"
-                                       id="codigo"
-                                       th:field="*{codigo}"
-                                       placeholder="Ej: 0101001"
-                                       maxlength="30"
-                                       required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="nombre">Descripción *</label>
-
-                                <input type="text"
-                                       id="nombre"
-                                       th:field="*{nombre}"
-                                       placeholder="Nombre del producto"
-                                       maxlength="150"
-                                       required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="formato">Formato *</label>
-
-                                <select id="formato"
-                                        th:field="*{formato}"
-                                        required>
-
-                                    <option value="">Seleccionar formato</option>
-
-                                    <option th:each="formato : ${formatos}"
-                                            th:value="${formato}"
-                                            th:text="${formato}">
-                                    </option>
-
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="cantidad">Stock actual *</label>
-
-                                <input type="number"
-                                       id="cantidad"
-                                       th:field="*{cantidad}"
-                                       placeholder="0.00"
-                                       min="0"
-                                       step="0.001"
-                                       required>
-                            </div>
-
-                        </div>
-
-                        <div class="form-actions">
-
-                            <button type="submit"
-                                    class="btn btn-primary"
-                                    id="btnGuardarProducto">
-                                Guardar producto
-                            </button>
-
-                            <button type="button"
-                                    class="btn btn-light"
-                                    id="btnCancelarFormulario">
-                                Cancelar
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </section>
-
-                <!-- LISTADO DE PRODUCTOS -->
-                <section class="stock-card">
-
-                    <div class="list-heading">
-                        <div>
-                            <h2>Productos registrados</h2>
-                            <p>Listado general de productos disponibles.</p>
-                        </div>
-
-                        <span class="result-count">
-                            <strong th:text="${productos.size()}">0</strong>
-                            registros
-                        </span>
-                    </div>
-
-                    <!-- BUSCADOR -->
-                    <form th:action="@{/productos}"
-                          method="get"
-                          class="stock-search">
-
-                        <div class="search-input">
-                            <span>⌕</span>
-
-                            <input type="search"
-                                   name="q"
-                                   th:value="${busqueda}"
-                                   placeholder="Buscar por código o descripción...">
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary">
-                            Buscar
-                        </button>
-
-                        <a th:href="@{/productos}"
-                           class="btn btn-light">
-                            Limpiar
-                        </a>
-
-                    </form>
-
-                    <!-- TABLA -->
-                    <div class="table-scroll">
-
-                        <table class="stock-table">
-
-                            <thead>
-                            <tr>
-                                <th>Código</th>
-                                <th>Descripción</th>
-                                <th>Formato</th>
-                                <th class="text-right">Stock actual</th>
-                                <th class="text-center">Acciones</th>
-                            </tr>
-                            </thead>
-
-                            <tbody>
-
-                            <tr th:each="p : ${productos}">
-
-                                <td class="product-code"
-                                    th:text="${p.codigo}">
-                                </td>
-
-                                <td class="product-name"
-                                    th:text="${p.nombre}">
-                                </td>
-
-                                <td>
-                                    <span class="format-pill"
-                                          th:text="${p.formato}">
-                                    </span>
-                                </td>
-
-                                <td class="stock-quantity"
-                                    th:text="${p.cantidad != null
-                                        ? p.cantidad.stripTrailingZeros().toPlainString()
-                                        : '0'}">
-                                </td>
-
-                                <td>
-                                    <div class="row-actions">
-
-                                        <!-- EDITAR -->
-                                        <a th:href="@{/productos/editar/{codigo}(codigo=${p.codigo})}"
-                                           class="action-edit">
-                                            Editar
-                                        </a>
-
-                                        <!-- ELIMINAR -->
-                                        <form th:action="@{/productos/eliminar/{codigo}(codigo=${p.codigo})}"
-                                              method="post"
-                                              onsubmit="return confirmarEliminacion()">
-
-                                            <button type="submit"
-                                                    class="action-delete">
-                                                Eliminar
-                                            </button>
-
-                                        </form>
-
-                                    </div>
-                                </td>
-
-                            </tr>
-
-                            <!-- SIN RESULTADOS -->
-                            <tr th:if="${#lists.isEmpty(productos)}">
-
-                                <td colspan="5" class="empty-row">
-                                    <span class="empty-icon">▦</span>
-                                    <strong>No se encontraron productos</strong>
-                                    <p>Intenta modificar los criterios de búsqueda.</p>
-                                </td>
-
-                            </tr>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                    <!-- PIE DE TABLA -->
-                    <div class="table-bottom">
-                        Mostrando
-                        <strong th:text="${productos.size()}">0</strong>
-                        productos
-                    </div>
-
-                </section>
+                <span class="stock-status">
+                    <strong th:text="${productos.size()}">0</strong>
+                    productos
+                </span>
 
             </div>
+
+            <!-- MENSAJES -->
+            <div th:if="${mensaje}"
+                 class="alert success"
+                 th:text="${mensaje}">
+            </div>
+
+            <div th:if="${error}"
+                 class="alert error"
+                 th:text="${error}">
+            </div>
+
+            <!-- ADMINISTRACIÓN DEL STOCK -->
+            <section class="stock-toolbar">
+
+                <div class="toolbar-info">
+                    <div class="toolbar-icon">📦</div>
+                    <div>
+                        <h3>Administración del stock</h3>
+                        <p>Gestiona la información de tus productos.</p>
+                    </div>
+                </div>
+
+                <div class="toolbar-actions">
+
+                    <!-- NUEVO PRODUCTO -->
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="btnNuevoProducto">
+                        + Nuevo producto
+                    </button>
+
+                    <!-- IMPORTAR EXCEL -->
+                    <form th:action="@{/productos/importar}"
+                          method="post"
+                          enctype="multipart/form-data"
+                          id="formImportarExcel">
+
+                        <input type="file"
+                               id="archivoExcel"
+                               name="archivo"
+                               accept=".xlsx"
+                               hidden
+                               required>
+
+                        <button type="button"
+                                class="btn btn-outline"
+                                id="btnImportarExcel">
+                            Importar Excel
+                        </button>
+
+                    </form>
+
+                    <!-- EXPORTAR EXCEL -->
+                    <a th:href="@{/productos/exportar}"
+                       class="btn btn-light">
+                        Exportar Excel
+                    </a>
+
+                </div>
+
+            </section>
+
+            <!-- FORMULARIO DE PRODUCTO -->
+            <section class="product-form-card"
+                     id="formProducto"
+                     th:attr="data-editing=${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)}"
+                     hidden>
+
+                <div class="form-header">
+
+                    <h3 id="tituloFormulario"
+                        th:text="${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)
+                            ? 'Editar producto'
+                            : 'Registrar producto'}">
+                        Registrar producto
+                    </h3>
+
+                    <button type="button"
+                            class="btn btn-light"
+                            id="btnCancelarProducto">
+                        Cancelar
+                    </button>
+
+                </div>
+
+                <form th:action="@{/productos/guardar}"
+                      th:object="${producto}"
+                      method="post"
+                      id="formGuardarProducto">
+
+                    <!-- CÓDIGO ORIGINAL -->
+                    <input type="hidden"
+                           name="codigoOriginal"
+                           th:value="${codigoOriginal}">
+
+                    <div class="form-grid">
+
+                        <!-- CÓDIGO -->
+                        <div class="form-group">
+                            <label for="codigo">Código *</label>
+
+                            <input type="text"
+                                   id="codigo"
+                                   th:field="*{codigo}"
+                                   placeholder="Ej: 0101001"
+                                   maxlength="30"
+                                   required>
+                        </div>
+
+                        <!-- DESCRIPCIÓN -->
+                        <div class="form-group">
+                            <label for="nombre">Descripción *</label>
+
+                            <input type="text"
+                                   id="nombre"
+                                   th:field="*{nombre}"
+                                   placeholder="Nombre del producto"
+                                   maxlength="150"
+                                   required>
+                        </div>
+
+                        <!-- FORMATO -->
+                        <div class="form-group">
+                            <label for="formato">Formato *</label>
+
+                            <select id="formato"
+                                    th:field="*{formato}"
+                                    required>
+
+                                <option value="">Seleccionar formato</option>
+
+                                <option th:each="formato : ${formatos}"
+                                        th:value="${formato}"
+                                        th:text="${formato}">
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <!-- STOCK -->
+                        <div class="form-group">
+                            <label for="cantidad">Stock actual *</label>
+
+                            <input type="number"
+                                   id="cantidad"
+                                   th:field="*{cantidad}"
+                                   placeholder="0.00"
+                                   min="0"
+                                   step="0.001"
+                                   required>
+                        </div>
+
+                    </div>
+
+                    <!-- ACCIONES DEL FORMULARIO -->
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="btnGuardarProducto">
+                            Guardar producto
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-light"
+                                id="btnCancelarFormulario">
+                            Cancelar
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- LISTADO DE PRODUCTOS -->
+            <section class="stock-card">
+
+                <div class="list-heading">
+                    <div>
+                        <h3>Productos registrados</h3>
+                        <p>Listado general de productos disponibles.</p>
+                    </div>
+                </div>
+
+                <!-- BUSCADOR -->
+                <form th:action="@{/productos}"
+                      method="get"
+                      class="stock-search">
+
+                    <input type="search"
+                           name="q"
+                           class="search-input"
+                           th:value="${busqueda}"
+                           placeholder="Buscar por código o descripción...">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Buscar
+                    </button>
+
+                    <a th:href="@{/productos}"
+                       class="btn btn-light">
+                        Limpiar
+                    </a>
+
+                </form>
+
+                <!-- TABLA -->
+                <div class="table-scroll">
+
+                    <table class="stock-table">
+
+                        <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Formato</th>
+                            <th>Stock actual</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="p : ${productos}">
+
+                            <td class="product-code"
+                                th:text="${p.codigo}">
+                            </td>
+
+                            <td class="product-name"
+                                th:text="${p.nombre}">
+                            </td>
+
+                            <td>
+                                <span class="format-pill"
+                                      th:text="${p.formato}">
+                                </span>
+                            </td>
+
+                            <td class="stock-quantity"
+                                th:text="${p.cantidad != null
+                                    ? p.cantidad.stripTrailingZeros().toPlainString()
+                                    : '0'}">
+                            </td>
+
+                            <td class="row-actions">
+
+                                <!-- EDITAR -->
+                                <a th:href="@{/productos(editar=${p.codigo},q=${busqueda})}"
+                                   class="action-edit">
+                                    Editar
+                                </a>
+
+                                <!-- ELIMINAR -->
+                                <form th:action="@{/productos/eliminar/{codigo}(codigo=${p.codigo})}"
+                                      method="post"
+                                      onsubmit="return confirmarEliminacion()">
+
+                                    <button type="submit"
+                                            class="action-delete">
+                                        Eliminar
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        <!-- SIN RESULTADOS -->
+                        <tr th:if="${#lists.isEmpty(productos)}">
+
+                            <td colspan="5" class="empty-row">
+                                No se encontraron productos.
+                            </td>
+
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- PIE -->
+                <div class="table-bottom">
+
+                    Mostrando
+
+                    <strong th:text="${productos.size()}">0</strong>
+
+                    productos
+
+                </div>
+
+            </section>
 
         </main>
 
