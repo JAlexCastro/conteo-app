@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Resumen por bodega</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/resumen-bodega.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+
+    <div class="app-main">
+
+        <div th:replace="~{fragments/topbar :: topbar('Resumen por bodega')}"></div>
+
+        <main class="page-content">
+
+            <!-- ENCABEZADO -->
+            <div class="page-header">
+
+                <div>
+                    <h1>Resumen por bodega</h1>
+
+                    <p>
+                        Inventario:
+                        <strong th:text="${inventario.nombre}">Inventario general</strong>
+                    </p>
+
+                    <span class="summary-description">
+                        Consulta los productos contabilizados y sus ubicaciones.
+                    </span>
+                </div>
+
+                <div class="header-actions">
+
+                    <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
+                       class="btn-secondary">
+                        Volver al inventario
+                    </a>
+
+                    <!-- Exportación pendiente de implementar -->
+                    <button type="button"
+                            class="btn-primary"
+                            disabled
+                            title="Funcionalidad próximamente">
+                        Exportar
+                    </button>
+
+                </div>
+            </div>
+
+
+            <!-- INDICADORES GENERALES -->
+            <section class="summary-cards">
+
+                <article class="summary-card">
+
+                    <div class="summary-card-icon">▤</div>
+
+                    <div>
+                        <span>Bodegas contabilizadas</span>
+                        <strong th:text="${resumenes.size()}">0</strong>
+                    </div>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-icon">⌖</div>
+
+                    <div>
+                        <span>Ubicaciones contabilizadas</span>
+
+                        <strong th:text="${totalUbicaciones}">0</strong>
+                    </div>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-icon">▦</div>
+
+                    <div>
+                        <span>Productos distintos</span>
+
+                        <strong th:text="${totalProductos}">0</strong>
+                    </div>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-card-icon">▤</div>
+
+                    <div>
+                        <span>Registros producto/lote</span>
+
+                        <strong th:text="${totalRegistros}">0</strong>
+                    </div>
+
+                </article>
+
+            </section>
+
+
+            <!-- DETALLE POR BODEGA -->
+            <section class="content-card warehouse-summary">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Detalle por bodega</h2>
+
+                        <p>
+                            Despliega cada bodega para consultar sus ubicaciones
+                            y productos contabilizados.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <!-- MENSAJE CUANDO NO EXISTEN CONTEOS -->
+                <div class="empty-summary"
+                     th:if="${#lists.isEmpty(resumenes)}">
+
+                    <div class="empty-summary-icon">▤</div>
+
+                    <h3>Sin productos contabilizados</h3>
+
+                    <p>
+                        Cuando registres conteos físicos, aparecerán aquí
+                        agrupados por bodega.
+                    </p>
+
+                </div>
+
+
+                <!-- LISTADO DE BODEGAS -->
+                <div class="warehouse-list"
+                     th:unless="${#lists.isEmpty(resumenes)}">
+
+                    <details class="warehouse-item"
+                             th:each="bodega : ${resumenes}">
+
+                        <!-- ENCABEZADO DE BODEGA -->
+                        <summary class="warehouse-header">
+
+                            <div class="warehouse-title">
+
+                                <span class="warehouse-icon">▤</span>
+
+                                <div>
+
+                                    <strong th:text="${bodega.nombre}">
+                                        Nombre de bodega
+                                    </strong>
+
+                                    <span>
+                                        <span th:text="${bodega.totalUbicaciones}">0</span>
+                                        ubicaciones ·
+
+                                        <span th:text="${bodega.totalProductos}">0</span>
+                                        productos
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- TOTAL DE REGISTROS DE ESTA BODEGA -->
+                            <div class="warehouse-total">
+
+                                <strong th:text="${bodega.totalRegistros}">
+                                    0
+                                </strong>
+
+                                <span>Registros producto/lote</span>
+
+                            </div>
+
+
+                            <span class="warehouse-chevron">⌄</span>
+
+                        </summary>
+
+
+                        <!-- CONTENIDO DE LA BODEGA -->
+                        <div class="warehouse-content">
+
+                            <!-- UBICACIONES -->
+                            <article class="location-card"
+                                     th:each="ubicacion : ${bodega.ubicaciones}">
+
+                                <!-- ENCABEZADO DE UBICACIÓN -->
+                                <div class="location-header">
+
+                                    <div>
+
+                                        <strong>Ubicación</strong>
+
+                                        <!-- Bodega que utiliza racks -->
+                                        <p th:if="${ubicacion.rackCodigo != null}">
+
+                                            Rack:
+                                            <b th:text="${ubicacion.rackCodigo}">R1</b>
+
+                                            · Nivel:
+                                            <b th:text="${ubicacion.nivel}">1</b>
+
+                                            · Posición:
+                                            <b th:text="${ubicacion.posicion}">1</b>
+
+                                        </p>
+
+                                        <!-- Bodega sin racks -->
+                                        <p th:if="${ubicacion.rackCodigo == null}">
+                                            Bodega sin racks
+                                        </p>
+
+                                    </div>
+
+
+                                    <!-- TOTAL DE REGISTROS EN ESTA UBICACIÓN -->
+                                    <div class="location-total">
+
+                                        <strong th:text="${ubicacion.totalRegistros}">
+                                            0
+                                        </strong>
+
+                                        <span>Registros producto/lote</span>
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- TABLA DE PRODUCTOS -->
+                                <div class="table-responsive">
+
+                                    <table class="summary-table">
+
+                                        <thead>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Descripción</th>
+                                            <th>Formato</th>
+                                            <th>Lote</th>
+                                            <th>Cantidad física</th>
+                                            <th>Fecha vencimiento</th>
+                                            <th>Observaciones</th>
+                                        </tr>
+                                        </thead>
+
+
+                                        <tbody>
+
+                                        <tr th:each="producto : ${ubicacion.productos}">
+
+                                            <td class="product-code"
+                                                th:text="${producto.codigo}">
+                                                1804021
+                                            </td>
+
+                                            <td th:text="${producto.nombre}">
+                                                Producto
+                                            </td>
+
+                                            <td>
+                                                <span class="format-badge"
+                                                      th:text="${producto.formato}">
+                                                    KG
+                                                </span>
+                                            </td>
+
+                                            <td th:text="${producto.lote}">
+                                                LOTE001
+                                            </td>
+
+                                            <td class="quantity-cell"
+                                                th:text="${producto.cantidadFisica}">
+                                                250
+                                            </td>
+
+                                            <td>
+
+                                                <span th:if="${producto.fechaVencimiento != null}"
+                                                      th:text="${#temporals.format(producto.fechaVencimiento, 'dd-MM-yyyy')}">
+                                                    15-06-2027
+                                                </span>
+
+                                                <span class="empty-value"
+                                                      th:if="${producto.fechaVencimiento == null}">
+                                                    —
+                                                </span>
+
+                                            </td>
+
+                                            <td>
+
+                                                <span th:if="${producto.observaciones != null
+                                                              and !producto.observaciones.isEmpty()}"
+                                                      th:text="${producto.observaciones}">
+                                                    Sacos dañados
+                                                </span>
+
+                                                <span class="empty-value"
+                                                      th:if="${producto.observaciones == null
+                                                              or producto.observaciones.isEmpty()}">
+                                                    —
+                                                </span>
+
+                                            </td>
+
+                                        </tr>
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                            </article>
+
+                        </div>
+
+                    </details>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+
+</body>
+</html>

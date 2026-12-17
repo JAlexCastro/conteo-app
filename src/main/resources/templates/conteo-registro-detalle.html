@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Productos contabilizados</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/inventario-detalle.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+
+    <div class="app-main">
+
+        <div th:replace="~{fragments/topbar :: topbar('Detalle del conteo')}"></div>
+
+        <main class="page-content">
+
+            <!-- ENCABEZADO -->
+            <div class="page-heading">
+
+                <div>
+                    <h1>Productos contabilizados</h1>
+
+                    <p>
+                        Inventario:
+                        <strong th:text="${inventario.nombre}"></strong>
+                    </p>
+                </div>
+
+                <div class="actions">
+                    <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
+                       class="btn-secondary">
+                        Volver al inventario
+                    </a>
+                </div>
+
+            </div>
+
+            <!-- UBICACIÓN -->
+            <section class="section-card">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Ubicación del conteo</h2>
+                        <p>Información de la ubicación donde se realizó el registro.</p>
+                    </div>
+                </div>
+
+                <div class="summary-grid">
+
+                    <div class="summary-card">
+                        <span>Bodega</span>
+                        <strong th:text="${bodega != null ? bodega.nombre : 'No disponible'}">
+                            Bodega
+                        </strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Rack</span>
+                        <strong th:text="${rack != null ? rack.codigo : '-'}">
+                            -
+                        </strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Nivel</span>
+                        <strong th:text="${registro.nivel != null ? registro.nivel : '-'}">
+                            -
+                        </strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Posición</span>
+                        <strong th:text="${registro.posicion != null ? registro.posicion : '-'}">
+                            -
+                        </strong>
+                    </div>
+
+                </div>
+
+                <p>
+                    <strong>Fecha del conteo:</strong>
+
+                    <span th:text="${registro.fechaRegistro != null
+                        ? #temporals.format(registro.fechaRegistro, 'dd-MM-yyyy HH:mm')
+                        : '-'}">
+                    </span>
+                </p>
+
+                <p>
+                    <strong>Número de registro:</strong>
+                    <span th:text="${registro.id}"></span>
+                </p>
+
+            </section>
+
+            <!-- PRODUCTOS -->
+            <section class="section-card">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Productos inventariados</h2>
+                        <p>Detalle de los productos y cantidades físicas registradas.</p>
+                    </div>
+
+                    <strong>
+                        Total de líneas:
+                        <span th:text="${registro.detalles.size()}">0</span>
+                    </strong>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>N.º</th>
+                            <th>Código</th>
+                            <th>Producto</th>
+                            <th>Formato</th>
+                            <th>Lote</th>
+                            <th>Cantidad física</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="detalle, iteracion : ${registro.detalles}">
+
+                            <td th:text="${iteracion.count}">1</td>
+
+                            <td th:text="${detalle.codigoProducto}">
+                                1804007
+                            </td>
+
+                            <td th:text="${detalle.nombreProducto}">
+                                Producto
+                            </td>
+
+                            <td th:text="${detalle.formato}">
+                                KG
+                            </td>
+
+                            <td th:text="${detalle.lote}">
+                                L001
+                            </td>
+
+                            <td>
+                                <strong th:text="${detalle.cantidadFisica}">
+                                    0
+                                </strong>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(registro.detalles)}">
+                            <td colspan="6" class="empty-state">
+                                Este registro no contiene productos.
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+
+</body>
+</html>

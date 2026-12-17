@@ -1,0 +1,277 @@
+
+/* =========================================================
+   CONTEO FÍSICO
+   ========================================================= */
+
+/* TARJETAS Y SECCIONES */
+
+.content-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.section-heading {
+    margin-bottom: 22px;
+}
+
+.section-heading h2 {
+    font-size: 18px;
+    color: #172b4d;
+    margin: 0 0 6px;
+}
+
+.section-heading p {
+    color: #6b7280;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* UBICACIÓN */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.form-group select,
+.count-table input,
+.count-table select,
+.count-table textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #263449;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group select {
+    min-height: 42px;
+}
+
+.count-table textarea {
+    min-height: 38px;
+    resize: vertical;
+}
+
+.form-group select:focus,
+.count-table input:focus,
+.count-table select:focus,
+.count-table textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.form-group select:disabled {
+    background: #f3f4f6;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.location-notice {
+    margin-top: 18px;
+    padding: 12px 14px;
+    border-radius: 7px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* TABLA DE PRODUCTOS */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    margin-bottom: 18px;
+}
+
+.count-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+.count-table th,
+.count-table td {
+    padding: 12px 9px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.count-table th {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.count-table td {
+    min-width: 140px;
+}
+
+.count-table td:last-child {
+    min-width: 45px;
+    width: 45px;
+    text-align: center;
+}
+
+/* BOTONES GENERALES */
+
+.btn-primary,
+.btn-secondary {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 10px 17px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background 0.2s, border-color 0.2s,
+    color 0.2s, box-shadow 0.2s;
+}
+
+/* BOTÓN PRINCIPAL: GUARDAR CONTEO */
+
+.btn-primary {
+    color: #ffffff;
+    background: #2563eb;
+    border: 1px solid #2563eb;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.20);
+}
+
+.btn-primary:active {
+    background: #1e40af;
+}
+
+.btn-primary:disabled {
+    background: #9ca3af;
+    border-color: #9ca3af;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* BOTÓN SECUNDARIO: CANCELAR Y AGREGAR PRODUCTO */
+
+.btn-secondary {
+    color: #344563;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+}
+
+.btn-secondary:hover {
+    background: #f3f6fb;
+    border-color: #aab6c8;
+    color: #1e3a5f;
+}
+
+.btn-secondary:active {
+    background: #e9eef5;
+}
+
+/* BOTÓN AGREGAR PRODUCTO */
+
+#btnAgregarProducto {
+    margin-top: 2px;
+}
+
+/* BOTÓN ELIMINAR PRODUCTO */
+
+.btn-remove {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    font-size: 21px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-remove:hover {
+    background: #fecaca;
+}
+
+/* ACCIONES DEL FORMULARIO */
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.form-actions a {
+    text-decoration: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .content-card {
+        padding: 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .form-actions button,
+    .form-actions a {
+        width: 100%;
+        text-align: center;
+    }
+
+    #btnAgregarProducto {
+        width: 100%;
+    }
+}

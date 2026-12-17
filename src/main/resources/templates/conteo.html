@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Conteo físico</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/conteo.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+
+    <div class="app-main">
+
+        <div th:replace="~{fragments/topbar :: topbar('Conteo físico')}"></div>
+
+        <main class="page-content">
+
+            <div class="page-header">
+                <div>
+                    <h1>Conteo físico</h1>
+                    <p>
+                        Inventario:
+                        <strong th:text="${inventario.nombre}"></strong>
+                    </p>
+                </div>
+
+                <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
+                   class="btn-secondary">
+                    Volver al inventario
+                </a>
+            </div>
+
+            <form th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
+                  method="post"
+                  id="formConteo">
+
+                <!-- UBICACIÓN -->
+                <section class="content-card">
+
+                    <div class="section-heading">
+                        <h2>1. Ubicación del conteo</h2>
+                        <p>Selecciona dónde estás realizando el conteo.</p>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="bodegaId">Bodega</label>
+
+                            <select id="bodegaId"
+                                    name="bodegaId"
+                                    required>
+
+                                <option value="">Seleccionar bodega</option>
+
+                                <option th:each="bodega : ${bodegas}"
+                                        th:value="${bodega.id}"
+                                        th:text="${bodega.nombre}"
+                                        th:attr="data-utiliza-racks=${bodega.utilizaRacks}">
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rackId">Rack</label>
+
+                            <select id="rackId"
+                                    name="rackId"
+                                    disabled>
+
+                                <option value="">Seleccionar rack</option>
+
+                                <th:block th:each="bodega : ${bodegas}">
+                                    <option th:each="rack : ${bodega.racks}"
+                                            th:value="${rack.id}"
+                                            th:text="${rack.codigo}"
+                                            th:attr="data-bodega=${bodega.id}">
+                                    </option>
+                                </th:block>
+
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nivel">Nivel</label>
+
+                            <select id="nivel"
+                                    name="nivel"
+                                    disabled>
+
+                                <option value="">Seleccionar nivel</option>
+
+                                <th:block th:each="bodega : ${bodegas}">
+                                    <th:block th:each="rack : ${bodega.racks}">
+                                        <option th:each="nivel : ${rack.niveles}"
+                                                th:value="${nivel.numero}"
+                                                th:text="${'Nivel ' + nivel.numero}"
+                                                th:attr="data-rack=${rack.id},
+                                                         data-posiciones=${nivel.cantidadPosiciones}">
+                                        </option>
+                                    </th:block>
+                                </th:block>
+
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="posicion">Posición</label>
+
+                            <select id="posicion"
+                                    name="posicion"
+                                    disabled>
+
+                                <option value="">Seleccionar posición</option>
+
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div id="ubicacionSimple"
+                         class="location-notice"
+                         hidden>
+
+                        Esta bodega no utiliza racks. El conteo se registrará
+                        directamente en la bodega seleccionada.
+
+                    </div>
+
+                </section>
+
+                <!-- PRODUCTOS -->
+                <section class="content-card">
+
+                    <div class="section-heading">
+                        <h2>2. Productos encontrados</h2>
+                        <p>
+                            Agrega los productos, lotes, cantidades físicas,
+                            fechas de vencimiento y observaciones.
+                        </p>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="count-table">
+
+                            <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Lote</th>
+                                <th>Cantidad física</th>
+                                <th>Fecha de vencimiento</th>
+                                <th>Observaciones</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="productosConteo">
+
+                            <tr class="product-row">
+
+                                <td>
+                                    <select name="detalles[0].codigoProducto"
+                                            class="product-select"
+                                            required>
+
+                                        <option value="">Seleccionar producto</option>
+
+                                        <option th:each="producto : ${productos}"
+                                                th:value="${producto.codigo}"
+                                                th:text="${producto.codigo + ' - ' + producto.nombre}">
+                                        </option>
+
+                                    </select>
+                                </td>
+
+                                <td>
+                                    <input type="text"
+                                           name="detalles[0].lote"
+                                           placeholder="Código de lote"
+                                           required>
+                                </td>
+
+                                <td>
+                                    <input type="number"
+                                           name="detalles[0].cantidadFisica"
+                                           min="0"
+                                           step="any"
+                                           placeholder="0"
+                                           required>
+                                </td>
+
+                                <td>
+                                    <input type="date"
+                                           name="detalles[0].fechaVencimiento">
+                                </td>
+
+                                <td>
+                                    <textarea name="detalles[0].observaciones"
+                                              rows="1"
+                                              placeholder="Ej: Sacos dañados"></textarea>
+                                </td>
+
+                                <td>
+                                    <button type="button"
+                                            class="btn-remove"
+                                            onclick="eliminarFila(this)"
+                                            title="Eliminar producto">
+                                        ×
+                                    </button>
+                                </td>
+
+                            </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <button type="button"
+                            class="btn-secondary"
+                            id="btnAgregarProducto">
+                        + Agregar producto
+                    </button>
+
+                </section>
+
+                <!-- ACCIONES -->
+                <div class="form-actions">
+
+                    <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
+                       class="btn-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn-primary">
+                        Guardar conteo
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/conteo.js}"></script>
+
+</body>
+</html>

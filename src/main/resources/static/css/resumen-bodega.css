@@ -1,0 +1,567 @@
+
+/* =========================================================
+   RESUMEN POR BODEGA
+   Warehouse Management System
+   ========================================================= */
+
+
+/* =========================================================
+   1. CONTENEDOR GENERAL
+   ========================================================= */
+
+.page-content {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px;
+    box-sizing: border-box;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.page-header h1 {
+    margin: 0 0 8px;
+    color: #172b4d;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.page-header p {
+    margin: 5px 0;
+    color: #52647d;
+    font-size: 14px;
+}
+
+.summary-description {
+    display: block;
+    margin-top: 8px;
+    color: #74839a;
+    font-size: 13px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.header-actions a,
+.header-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background: #ffffff;
+    border: 1px solid #dce3ed;
+    color: #344563;
+}
+
+.btn-secondary:hover {
+    background: #f5f7fa;
+}
+
+.btn-primary {
+    background: #2563eb;
+    border: 1px solid #2563eb;
+    color: #ffffff;
+}
+
+.btn-primary:disabled {
+    background: #aab6c8;
+    border-color: #aab6c8;
+    cursor: not-allowed;
+}
+
+
+/* =========================================================
+   2. INDICADORES GENERALES
+   ========================================================= */
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.summary-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-height: 105px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(30, 50, 80, 0.04);
+    box-sizing: border-box;
+}
+
+.summary-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 10px;
+    background: #edf3ff;
+    color: #2563eb;
+    font-size: 23px;
+}
+
+.summary-card div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.summary-card span {
+    color: #738198;
+    font-size: 12px;
+}
+
+.summary-card strong {
+    color: #172b4d;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   3. CONTENEDOR DEL RESUMEN
+   ========================================================= */
+
+.content-card {
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(30, 50, 80, 0.04);
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.section-heading h2 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.section-heading p {
+    margin: 0;
+    color: #7b8798;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   4. ESTADO VACÍO
+   ========================================================= */
+
+.empty-summary {
+    padding: 45px 20px;
+    text-align: center;
+    background: #fafcff;
+    border: 1px dashed #d5deea;
+    border-radius: 10px;
+}
+
+.empty-summary-icon {
+    margin-bottom: 12px;
+    color: #9aabc2;
+    font-size: 35px;
+}
+
+.empty-summary h3 {
+    margin: 0 0 8px;
+    color: #344563;
+    font-size: 16px;
+}
+
+.empty-summary p {
+    margin: 0;
+    color: #8491a3;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   5. LISTADO DE BODEGAS
+   ========================================================= */
+
+.warehouse-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.warehouse-item {
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #dfe6ef;
+    border-radius: 10px;
+}
+
+.warehouse-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 19px 22px;
+    background: #f8faff;
+    cursor: pointer;
+    list-style: none;
+    transition: background 0.2s ease;
+}
+
+.warehouse-header::-webkit-details-marker {
+    display: none;
+}
+
+.warehouse-header::marker {
+    content: "";
+}
+
+.warehouse-header:hover {
+    background: #f0f5ff;
+}
+
+.warehouse-title {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 14px;
+}
+
+.warehouse-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 9px;
+    background: #e8efff;
+    color: #2563eb;
+    font-size: 21px;
+}
+
+.warehouse-title div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.warehouse-title strong {
+    color: #263b5b;
+    font-size: 15px;
+}
+
+.warehouse-title div span {
+    color: #7a8799;
+    font-size: 12px;
+}
+
+
+/* Total de registros por bodega */
+
+.warehouse-total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    min-width: 130px;
+}
+
+.warehouse-total strong {
+    color: #2563eb;
+    font-size: 21px;
+}
+
+.warehouse-total span {
+    color: #8491a3;
+    font-size: 11px;
+}
+
+.warehouse-chevron {
+    color: #75849a;
+    font-size: 19px;
+    transition: transform 0.2s ease;
+}
+
+.warehouse-item[open] .warehouse-chevron {
+    transform: rotate(180deg);
+}
+
+
+/* =========================================================
+   6. CONTENIDO DE LA BODEGA
+   ========================================================= */
+
+.warehouse-content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    border-top: 1px solid #e9edf3;
+}
+
+
+/* =========================================================
+   7. UBICACIONES
+   ========================================================= */
+
+.location-card {
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 9px;
+}
+
+.location-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 18px;
+    background: #fbfcfe;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.location-header strong {
+    color: #344563;
+    font-size: 13px;
+}
+
+.location-header p {
+    margin: 7px 0 0;
+    color: #75839a;
+    font-size: 12px;
+}
+
+.location-header p b {
+    color: #344563;
+}
+
+
+/* Total de registros por ubicación */
+
+.location-total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 120px;
+}
+
+.location-total strong {
+    color: #2563eb;
+    font-size: 18px;
+}
+
+.location-total span {
+    color: #8491a3;
+    font-size: 10px;
+}
+
+
+/* =========================================================
+   8. TABLA DE PRODUCTOS
+   ========================================================= */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.summary-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.summary-table thead {
+    background: #f7f9fc;
+}
+
+.summary-table th {
+    padding: 13px 15px;
+    color: #65748b;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #e5eaf1;
+}
+
+.summary-table td {
+    padding: 14px 15px;
+    color: #475569;
+    vertical-align: middle;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.summary-table tbody tr:hover {
+    background: #f8faff;
+}
+
+.summary-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.product-code {
+    color: #2563eb !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.quantity-cell {
+    color: #263b5b !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.format-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 5px;
+    background: #edf3ff;
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.empty-value {
+    color: #a2adbb;
+}
+
+
+/* =========================================================
+   9. RESPONSIVE - TABLETS
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .summary-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* =========================================================
+   10. RESPONSIVE - MÓVILES
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+    .page-content {
+        padding: 16px;
+    }
+
+    .page-header {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .page-header h1 {
+        font-size: 23px;
+    }
+
+    .header-actions {
+        width: 100%;
+    }
+
+    .summary-cards {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .summary-card {
+        min-height: 85px;
+        padding: 17px;
+    }
+
+    .content-card {
+        padding: 15px;
+    }
+
+    .warehouse-header {
+        gap: 10px;
+        padding: 15px;
+    }
+
+    .warehouse-total {
+        min-width: auto;
+    }
+
+    .warehouse-total span {
+        max-width: 95px;
+        text-align: right;
+    }
+
+    .warehouse-content {
+        padding: 12px;
+    }
+
+    .location-header {
+        align-items: flex-start;
+        padding: 13px;
+    }
+
+    .location-total {
+        min-width: 90px;
+    }
+
+}
+
+
+/* =========================================================
+   11. RESPONSIVE - MÓVILES PEQUEÑOS
+   ========================================================= */
+
+@media (max-width: 420px) {
+
+    .warehouse-icon {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+    }
+
+    .warehouse-title strong {
+        font-size: 13px;
+    }
+
+    .warehouse-title div span {
+        font-size: 10px;
+    }
+
+    .warehouse-total strong {
+        font-size: 17px;
+    }
+
+}

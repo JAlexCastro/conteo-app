@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Warehouse | Inventarios</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+
+    <style>
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .page-heading h2 {
+            margin-bottom: 5px;
+        }
+
+        .page-heading p {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 11px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .inventory-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .inventory-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .inventory-table th,
+        .inventory-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .inventory-table th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .empty-state {
+            padding: 45px 20px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            color: #334155;
+            margin-bottom: 8px;
+        }
+
+        .inventory-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #dcfce7;
+            color: #166534;
+            font-size: 12px;
+        }
+
+        @media (max-width: 650px) {
+            .page-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- Fondo del menú móvil -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Sidebar compartido -->
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}">
+    </div>
+
+    <!-- Contenido principal -->
+    <div class="app-main">
+
+        <!-- Topbar compartido -->
+        <div th:replace="~{fragments/topbar :: topbar('Inventarios')}">
+        </div>
+
+        <main class="page-content">
+
+            <!-- Encabezado -->
+            <div class="page-heading">
+
+                <div>
+                    <h2>Gestión de Inventarios</h2>
+                    <p>Administra y controla los inventarios físicos.</p>
+                </div>
+
+                <a th:href="@{/inventarios/nuevo}" class="btn-primary">
+                    + Nuevo inventario
+                </a>
+
+            </div>
+
+            <!-- Listado -->
+            <section class="inventory-card">
+
+                <div class="table-wrapper"
+                     th:if="${not #lists.isEmpty(inventarios)}">
+
+                    <table class="inventory-table">
+
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Fecha de creación</th>
+                            <th>Estado</th>
+                            <th>Registros</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="inventario : ${inventarios}">
+
+                            <td th:text="${inventario.id}"></td>
+
+                            <td th:text="${inventario.nombre}"></td>
+
+                            <td th:text="${inventario.fechaCreacion != null
+                                ? #temporals.format(inventario.fechaCreacion, 'dd-MM-yyyy HH:mm')
+                                : '-'}">
+                            </td>
+
+                            <td>
+                                <span class="inventory-status"
+                                      th:text="${inventario.estado}">
+                                </span>
+                            </td>
+
+                            <td th:text="${#lists.size(inventario.registros)}">
+                            </td>
+
+                            <td>
+                                <a th:href="@{/inventarios/{id}(id=${inventario.id})}">
+                                    Ver detalle
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- Estado vacío -->
+                <div class="empty-state"
+                     th:if="${#lists.isEmpty(inventarios)}">
+
+                    <h3>No hay inventarios registrados</h3>
+
+                    <p>Comienza creando tu primer inventario.</p>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- JavaScript compartido -->
+<script th:src="@{/js/app.js}"></script>
+
+</body>
+</html>

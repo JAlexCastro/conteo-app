@@ -1,0 +1,53 @@
+<aside th:fragment="sidebar(activeModule)"
+       class="sidebar"
+       id="appSidebar">
+
+    <div class="sidebar-brand">
+        <div class="brand-logo">W</div>
+
+        <div class="brand-info">
+            <strong>Warehouse</strong>
+            <span>Gestión de inventarios</span>
+        </div>
+    </div>
+
+    <nav class="sidebar-navigation">
+
+        <span class="nav-section-title">GENERAL</span>
+
+        <a th:href="@{/productos}"
+           class="nav-item"
+           th:classappend="${activeModule == 'productos'} ? ' active' : ''">
+
+            <span class="nav-icon">▦</span>
+            <span>Productos</span>
+        </a>
+
+        <a th:href="@{/bodegas}"
+           class="nav-item"
+           th:classappend="${activeModule == 'bodegas'} ? ' active' : ''">
+
+            <span class="nav-icon">▤</span>
+            <span>Bodegas y Racks</span>
+        </a>
+
+        <a th:href="@{/inventarios}"
+           class="nav-item"
+           th:classappend="${activeModule == 'inventarios'} ? ' active' : ''">
+
+            <span class="nav-icon">▣</span>
+            <span>Inventarios</span>
+        </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="connection-status">
+            <span class="status-indicator"></span>
+            <span>Aplicación disponible</span>
+        </div>
+
+        <span class="app-version">Warehouse · v1.0</span>
+    </div>
+
+</aside>

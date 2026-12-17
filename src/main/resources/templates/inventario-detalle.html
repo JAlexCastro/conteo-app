@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Detalle de inventario</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/inventario-detalle.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- Fondo del menú móvil -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+
+    <div class="app-main">
+
+        <!-- Barra superior -->
+        <div th:replace="~{fragments/topbar :: topbar('Detalle de inventario')}"></div>
+
+        <main class="page-content">
+
+            <!-- =====================================
+                 ENCABEZADO
+            ====================================== -->
+
+            <div class="page-heading">
+
+                <div>
+                    <h1 th:text="${inventario.nombre}">
+                        Nombre del inventario
+                    </h1>
+
+                    <p>
+                        Información general y seguimiento del conteo físico.
+                    </p>
+                </div>
+
+                <div class="actions">
+
+                    <a th:href="@{/inventarios}"
+                       class="btn-secondary">
+                        Volver
+                    </a>
+
+                    <a th:if="${inventario.estado.name() == 'EN_EJECUCION'}"
+                       th:href="@{/inventarios/{id}/conteo(id=${inventario.id})}"
+                       class="btn-primary">
+                        Iniciar conteo físico
+                    </a>
+
+                    <a th:href="@{/inventarios/{id}/resumen-bodegas(id=${inventario.id})}"
+                       class="btn-secondary">
+                        Resumen por bodega
+                    </a>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =====================================
+                 RESUMEN GENERAL
+            ====================================== -->
+
+            <section class="summary-grid">
+
+                <!-- Estado -->
+                <div class="summary-card">
+
+                    <span>Estado</span>
+
+                    <strong th:text="${inventario.estado}">
+                        EN_EJECUCION
+                    </strong>
+
+                </div>
+
+                <!-- Fecha de creación -->
+                <div class="summary-card">
+
+                    <span>Fecha de creación</span>
+
+                    <strong th:text="${inventario.fechaCreacion != null
+                        ? #temporals.format(inventario.fechaCreacion, 'dd-MM-yyyy HH:mm')
+                        : '-'}">
+                        -
+                    </strong>
+
+                </div>
+
+                <!-- Productos iniciales -->
+                <div class="summary-card">
+
+                    <span>Productos iniciales</span>
+
+                    <strong th:text="${inventario.stockInicial != null
+                        ? inventario.stockInicial.size()
+                        : 0}">
+                        0
+                    </strong>
+
+                </div>
+
+                <!-- Conteos realizados -->
+                <div class="summary-card">
+
+                    <span>Conteos realizados</span>
+
+                    <strong th:text="${inventario.registros != null
+                        ? inventario.registros.size()
+                        : 0}">
+                        0
+                    </strong>
+
+                </div>
+
+            </section>
+
+
+            <!-- =====================================
+                 AVANCE DEL INVENTARIO
+            ====================================== -->
+
+            <section class="section-card">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Avance del inventario</h2>
+
+                        <p>
+                            Seguimiento de las ubicaciones contabilizadas.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="progress-container">
+
+                    <div class="progress-info">
+
+                        <span>Progreso</span>
+
+                        <strong th:text="${avance + '%'}">
+                            0%
+                        </strong>
+
+                    </div>
+
+                    <div class="progress-bar">
+
+                        <div class="progress-fill"
+                             th:style="'width: ' + ${avance} + '%'">
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =====================================
+                 CONTEOS REALIZADOS
+            ====================================== -->
+
+            <section class="section-card">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Conteos realizados</h2>
+
+                        <p>
+                            Consulta las ubicaciones y los productos registrados.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                        <tr>
+                            <th>Registro</th>
+                            <th>Bodega</th>
+                            <th>Rack</th>
+                            <th>Nivel</th>
+                            <th>Posición</th>
+                            <th>Productos registrados</th>
+                            <th>Fecha</th>
+                            <th>Detalle</th>
+                        </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        <!-- Recorre los registros de conteo -->
+                        <tr th:each="registro : ${inventario.registros}">
+
+                            <!-- Número de registro -->
+                            <td th:text="${registro.id}">
+                                1
+                            </td>
+
+                            <!-- Nombre de la bodega -->
+                            <td th:text="${nombresBodegas.get(registro.bodegaId) != null
+                                ? nombresBodegas.get(registro.bodegaId)
+                                : 'No disponible'}">
+                                Bodega
+                            </td>
+
+                            <!-- Rack -->
+                            <td th:text="${registro.rackId != null
+                                ? registro.rackId
+                                : '-'}">
+                                -
+                            </td>
+
+                            <!-- Nivel -->
+                            <td th:text="${registro.nivel != null
+                                ? registro.nivel
+                                : '-'}">
+                                -
+                            </td>
+
+                            <!-- Posición -->
+                            <td th:text="${registro.posicion != null
+                                ? registro.posicion
+                                : '-'}">
+                                -
+                            </td>
+
+                            <!-- Cantidad de productos registrados -->
+                            <td th:text="${registro.detalles != null
+                                ? registro.detalles.size()
+                                : 0}">
+                                0
+                            </td>
+
+                            <!-- Fecha del registro -->
+                            <td th:text="${registro.fechaRegistro != null
+                                ? #temporals.format(registro.fechaRegistro, 'dd-MM-yyyy HH:mm')
+                                : '-'}">
+                                -
+                            </td>
+
+                            <!-- Botón para consultar los productos -->
+                            <td>
+
+                                <a th:href="@{/inventarios/{id}/conteos/{registroId}/detalle(
+                                    id=${inventario.id},
+                                    registroId=${registro.id}
+                                )}"
+                                   class="btn-secondary">
+
+                                    Ver productos
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        <!-- Mensaje cuando no existen conteos -->
+                        <tr th:if="${#lists.isEmpty(inventario.registros)}">
+
+                            <td colspan="8" class="empty-state">
+                                Todavía no se han realizado conteos.
+                            </td>
+
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- =====================================
+                 ACCIONES DEL INVENTARIO
+            ====================================== -->
+
+            <section class="section-card">
+
+                <div class="section-heading">
+
+                    <div>
+                        <h2>Acciones</h2>
+
+                        <p>
+                            Administración del inventario actual.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="actions">
+
+                    <!-- Cerrar inventario -->
+                    <form th:if="${inventario.estado.name() == 'EN_EJECUCION'}"
+                          th:action="@{/inventarios/{id}/cerrar(id=${inventario.id})}"
+                          method="post"
+                          onsubmit="return confirm('¿Estás seguro de cerrar este inventario? No podrás registrar nuevos conteos.');">
+
+                        <button type="submit" class="btn-primary">
+                            Cerrar inventario
+                        </button>
+
+                    </form>
+
+                    <!-- Eliminar inventario -->
+                    <form th:if="${inventario.estado.name() == 'EN_EJECUCION'}"
+                          th:action="@{/inventarios/{id}/eliminar(id=${inventario.id})}"
+                          method="post"
+                          onsubmit="return confirm('¿Estás seguro de eliminar este inventario?');">
+
+                        <button type="submit" class="btn-danger">
+                            Eliminar inventario
+                        </button>
+
+                    </form>
+
+                </div>
+
+                <!-- Mensaje cuando está cerrado -->
+                <p th:if="${inventario.estado.name() == 'CERRADO'}">
+                    Este inventario está cerrado. Ya no se pueden registrar
+                    nuevos conteos.
+                </p>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- JavaScript general -->
+<script th:src="@{/js/app.js}"></script>
+
+</body>
+</html>

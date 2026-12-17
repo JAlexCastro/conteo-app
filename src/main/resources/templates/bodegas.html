@@ -1,0 +1,666 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Warehouse | Bodegas y Racks</title>
+
+    <!-- ESTILOS -->
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/bodegas.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- FONDO DRAWER -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- SIDEBAR -->
+    <div th:replace="~{fragments/sidebar :: sidebar('bodegas')}"></div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="app-main">
+
+        <!-- TOPBAR -->
+        <div th:replace="~{fragments/topbar :: topbar('Bodegas y Racks')}"></div>
+
+        <main class="page-content">
+
+            <!-- =================================
+                 ENCABEZADO
+            ================================== -->
+
+            <div class="page-heading">
+
+                <div>
+                    <h2>Gestión de Bodegas</h2>
+                    <p>Administra tus bodegas y sus ubicaciones físicas.</p>
+                </div>
+
+                <button type="button"
+                        class="btn-primary"
+                        onclick="abrirFormularioBodega()">
+
+                    + Nueva Bodega
+
+                </button>
+
+            </div>
+
+            <!-- =================================
+                 MENSAJES
+            ================================== -->
+
+            <div th:if="${mensaje}"
+                 class="alert success"
+                 th:text="${mensaje}">
+            </div>
+
+            <div th:if="${error}"
+                 class="alert error"
+                 th:text="${error}">
+            </div>
+
+            <!-- =================================
+                 TARJETAS RESUMEN
+            ================================== -->
+
+            <div class="warehouse-summary">
+
+                <!-- TOTAL BODEGAS -->
+                <div class="summary-card">
+
+                    <span class="summary-icon">▤</span>
+
+                    <div>
+                        <span>Bodegas registradas</span>
+
+                        <strong th:text="${bodegas.size()}">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+                <!-- TOTAL RACKS -->
+                <div class="summary-card">
+
+                    <span class="summary-icon">▥</span>
+
+                    <div>
+                        <span>Total de racks</span>
+
+                        <strong th:text="${totalRacks}">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+                <!-- BODEGAS CON RACKS -->
+                <div class="summary-card">
+
+                    <span class="summary-icon">▦</span>
+
+                    <div>
+                        <span>Bodegas con racks</span>
+
+                        <strong th:text="${bodegasConRacks}">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- =================================
+                 FORMULARIO DE BODEGA
+            ================================== -->
+
+            <section class="card warehouse-form"
+                     id="bodegaForm"
+                     th:attr="data-editando=${modoEdicionBodega}">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3 th:text="${modoEdicionBodega ?
+                            'Editar Bodega' : 'Registrar Bodega'}">
+
+                            Registrar Bodega
+
+                        </h3>
+
+                        <p>Información general de la bodega.</p>
+
+                    </div>
+
+                    <button type="button"
+                            class="btn-close"
+                            onclick="cerrarFormularioBodega()">
+
+                        ×
+
+                    </button>
+
+                </div>
+
+                <form th:action="@{/bodegas/guardar}"
+                      th:object="${bodega}"
+                      method="post">
+
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="warehouse-fields">
+
+                        <!-- NOMBRE -->
+                        <div class="form-group">
+
+                            <label for="nombre">
+                                Nombre de la bodega *
+                            </label>
+
+                            <input type="text"
+                                   id="nombre"
+                                   th:field="*{nombre}"
+                                   placeholder="Ej: Bodega Principal"
+                                   maxlength="100"
+                                   required>
+
+                        </div>
+
+                        <!-- DESCRIPCIÓN -->
+                        <div class="form-group">
+
+                            <label for="descripcion">
+                                Descripción
+                            </label>
+
+                            <input type="text"
+                                   id="descripcion"
+                                   th:field="*{descripcion}"
+                                   placeholder="Descripción de la bodega">
+
+                        </div>
+
+                        <!-- UTILIZA RACKS -->
+                        <div class="rack-toggle">
+
+                            <label for="utilizaRacks">
+
+                                <input type="checkbox"
+                                       id="utilizaRacks"
+                                       th:field="*{utilizaRacks}">
+
+                                Esta bodega utiliza racks
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <!-- BOTONES -->
+                    <div class="form-actions">
+
+                        <button type="submit" class="btn-primary">
+                            Guardar Bodega
+                        </button>
+
+                        <button type="button"
+                                class="btn-secondary"
+                                onclick="cerrarFormularioBodega()">
+
+                            Cancelar
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- =================================
+                 LISTADO DE BODEGAS
+            ================================== -->
+
+            <section class="card warehouse-list">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>Bodegas registradas</h3>
+
+                        <p>
+                            Selecciona una bodega para administrar sus racks.
+                        </p>
+
+                    </div>
+
+                    <input type="search"
+                           id="buscarBodega"
+                           class="search-input"
+                           placeholder="Buscar bodega...">
+
+                </div>
+
+                <!-- GRID DE BODEGAS -->
+                <div class="warehouse-grid" id="warehouseGrid">
+
+                    <article class="warehouse-item"
+                             th:each="b : ${bodegas}"
+                             th:attr="data-nombre=${b.nombre.toLowerCase()}">
+
+                        <!-- SELECCIONAR BODEGA -->
+                        <a th:href="@{/bodegas(bodegaId=${b.id})}"
+                           class="warehouse-select"
+                           th:classappend="${bodegaSeleccionada != null
+                               and bodegaSeleccionada.id == b.id}
+                               ? ' selected' : ''">
+
+                            <div class="warehouse-icon">
+                                ▤
+                            </div>
+
+                            <div class="warehouse-info">
+
+                                <strong th:text="${b.nombre}">
+                                    Bodega Principal
+                                </strong>
+
+                                <span th:text="${b.descripcion != null
+                                    and !b.descripcion.isBlank()
+                                    ? b.descripcion : 'Sin descripción'}">
+
+                                    Sin descripción
+
+                                </span>
+
+                            </div>
+
+                            <div class="warehouse-meta">
+
+                                <strong th:text="${b.racks.size()}">
+                                    0
+                                </strong>
+
+                                <span>Racks</span>
+
+                            </div>
+
+                        </a>
+
+                        <!-- ACCIONES -->
+                        <div class="warehouse-actions">
+
+                            <a th:href="@{/bodegas/editar/{id}(id=${b.id})}"
+                               class="btn-edit">
+
+                                Editar
+
+                            </a>
+
+                            <form th:action="@{/bodegas/eliminar/{id}(id=${b.id})}"
+                                  method="post"
+                                  onsubmit="return confirmarEliminacion('bodega')">
+
+                                <button type="submit" class="btn-delete">
+                                    Eliminar
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                    <!-- SIN BODEGAS -->
+                    <div th:if="${#lists.isEmpty(bodegas)}"
+                         class="empty-state">
+
+                        <div class="empty-icon">▤</div>
+
+                        <strong>No hay bodegas registradas</strong>
+
+                        <p>
+                            Comienza registrando tu primera bodega.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- =================================
+                 ADMINISTRACIÓN DE RACKS
+            ================================== -->
+
+            <section class="rack-section"
+                     th:if="${bodegaSeleccionada != null}">
+
+                <!-- ENCABEZADO -->
+                <div class="rack-section-heading">
+
+                    <div>
+
+                        <span class="section-eyebrow">
+                            UBICACIONES
+                        </span>
+
+                        <h2 th:text="${bodegaSeleccionada.nombre}">
+                            Bodega Principal
+                        </h2>
+
+                        <p>
+                            Administración de racks y posiciones.
+                        </p>
+
+                    </div>
+
+                    <span class="rack-count">
+
+                        <strong th:text="${bodegaSeleccionada.racks.size()}">
+                            0
+                        </strong>
+
+                        racks
+
+                    </span>
+
+                </div>
+
+                <!-- =================================
+                     BODEGA SIN RACKS
+                ================================== -->
+
+                <div class="card no-racks"
+                     th:if="${!bodegaSeleccionada.utilizaRacks}">
+
+                    <h3>Bodega sin racks</h3>
+
+                    <p>
+                        Esta bodega no utiliza estructuras de racks.
+                        Sus ubicaciones podrán administrarse directamente
+                        en el módulo de inventario.
+                    </p>
+
+                </div>
+
+                <!-- =================================
+                     BODEGA CON RACKS
+                ================================== -->
+
+                <div th:if="${bodegaSeleccionada.utilizaRacks}"
+                     class="rack-layout">
+
+                    <!-- FORMULARIO RACK -->
+                    <section class="card rack-form">
+
+                        <div class="section-heading">
+
+                            <div>
+
+                                <h3 th:text="${modoEdicionRack ?
+                                    'Editar Rack' : 'Registrar Rack'}">
+
+                                    Registrar Rack
+
+                                </h3>
+
+                                <p>
+                                    Configura los niveles y posiciones.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <form th:action="@{/bodegas/{id}/racks/guardar(id=${bodegaSeleccionada.id})}"
+                              th:object="${rack}"
+                              method="post">
+
+                            <input type="hidden" th:field="*{id}">
+
+                            <!-- CÓDIGO RACK -->
+                            <div class="form-group">
+
+                                <label for="codigoRack">
+                                    Numeración *
+                                </label>
+
+                                <input type="text"
+                                       id="codigoRack"
+                                       th:field="*{codigo}"
+                                       placeholder="Ej: R01"
+                                       maxlength="30"
+                                       required>
+
+                            </div>
+
+                            <!-- NIVELES -->
+                            <div class="levels-heading">
+
+                                <strong>Niveles del rack</strong>
+
+                                <button type="button"
+                                        class="btn-add-level"
+                                        onclick="agregarNivel()">
+
+                                    + Agregar nivel
+
+                                </button>
+
+                            </div>
+
+                            <div id="levelsContainer">
+
+                                <div class="level-row"
+                                     th:each="nivel, stat : *{niveles}">
+
+                                    <div class="level-number">
+
+                                        <label>Nivel</label>
+
+                                        <input type="number"
+                                               th:name="|niveles[${stat.index}].numero|"
+                                               th:value="${nivel.numero}"
+                                               min="1"
+                                               required>
+
+                                    </div>
+
+                                    <div class="level-positions">
+
+                                        <label>Posiciones</label>
+
+                                        <input type="number"
+                                               th:name="|niveles[${stat.index}].cantidadPosiciones|"
+                                               th:value="${nivel.cantidadPosiciones}"
+                                               min="1"
+                                               required>
+
+                                    </div>
+
+                                    <button type="button"
+                                            class="btn-remove-level"
+                                            onclick="eliminarNivel(this)"
+                                            title="Eliminar nivel">
+
+                                        ×
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                            <!-- ACCIONES -->
+                            <div class="form-actions">
+
+                                <button type="submit" class="btn-primary">
+
+                                    Guardar Rack
+
+                                </button>
+
+                                <a th:href="@{/bodegas(bodegaId=${bodegaSeleccionada.id})}"
+                                   class="btn-secondary">
+
+                                    Cancelar
+
+                                </a>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                    <!-- =================================
+                         LISTADO DE RACKS
+                    ================================== -->
+
+                    <section class="card rack-list">
+
+                        <div class="section-heading">
+
+                            <div>
+
+                                <h3>Racks registrados</h3>
+
+                                <p>
+                                    Distribución de niveles y posiciones.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <!-- SIN RACKS -->
+                        <div th:if="${#lists.isEmpty(bodegaSeleccionada.racks)}"
+                             class="empty-state">
+
+                            <strong>No hay racks registrados</strong>
+
+                            <p>
+                                Registra el primer rack para esta bodega.
+                            </p>
+
+                        </div>
+
+                        <!-- TARJETAS DE RACKS -->
+                        <div class="rack-card"
+                             th:each="r : ${bodegaSeleccionada.racks}">
+
+                            <!-- ENCABEZADO DEL RACK -->
+                            <div class="rack-card-header">
+
+                                <div>
+
+                                    <strong th:text="${r.codigo}">
+                                        R01
+                                    </strong>
+
+                                    <span th:text="|${r.niveles.size()} niveles|">
+                                    </span>
+
+                                </div>
+
+                                <div class="rack-card-actions">
+
+                                    <a th:href="@{/bodegas/{b}/racks/editar/{r}(b=${bodegaSeleccionada.id},r=${r.id})}"
+                                       class="btn-edit">
+
+                                        Editar
+
+                                    </a>
+
+                                    <form th:action="@{/bodegas/{b}/racks/eliminar/{r}(b=${bodegaSeleccionada.id},r=${r.id})}"
+                                          method="post"
+                                          onsubmit="return confirmarEliminacion('rack')">
+
+                                        <button type="submit" class="btn-delete">
+                                            Eliminar
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
+                            <!-- DISTRIBUCIÓN DE NIVELES -->
+                            <div class="rack-levels">
+
+                                <div class="rack-level"
+                                     th:each="nivel : ${r.niveles}">
+
+                                    <span class="level-label"
+                                          th:text="|Nivel ${nivel.numero}|">
+
+                                    </span>
+
+                                    <!-- POSICIONES -->
+                                    <div class="position-list">
+
+                                        <span class="position-box"
+                                              th:each="posicion : ${#numbers.sequence(1, nivel.cantidadPosiciones)}"
+                                              th:text="|P${#numbers.formatInteger(posicion, 2)}|">
+
+                                        </span>
+
+                                    </div>
+
+                                    <span class="position-total"
+                                          th:text="|${nivel.cantidadPosiciones} posiciones|">
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <!-- TOTAL POSICIONES -->
+                            <div class="rack-card-footer">
+
+                                <span>Total de posiciones</span>
+
+                                <strong th:text="${r.niveles.stream()
+                                    .mapToInt(n -> n.cantidadPosiciones).sum()}">
+
+                                    0
+
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- JAVASCRIPT -->
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/bodegas.js}"></script>
+
+</body>
+</html>
