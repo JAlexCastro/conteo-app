@@ -41,4 +41,15 @@ public class Rack {
     public void setNiveles(List<NivelRack> niveles) {
         this.niveles = niveles;
     }
+
+    public int getTotalPosiciones() {
+        if (niveles == null) {
+            return 0;
+        }
+
+        return niveles.stream()
+                .filter(n -> n != null && n.getCantidadPosiciones() != null)
+                .mapToInt(NivelRack::getCantidadPosiciones)
+                .sum();
+    }
 }

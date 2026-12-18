@@ -635,12 +635,7 @@
 
                                 <span>Total de posiciones</span>
 
-                                <strong th:text="${r.niveles.stream()
-                                    .mapToInt(n -> n.cantidadPosiciones).sum()}">
-
-                                    0
-
-                                </strong>
+                                <strong th:text="${r.totalPosiciones}">0</strong>
 
                             </div>
 
