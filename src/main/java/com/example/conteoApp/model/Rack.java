@@ -1,3 +1,4 @@
+
 package com.example.conteoApp.model;
 
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ public class Rack {
     private String codigo;
 
     private List<NivelRack> niveles = new ArrayList<>();
+    private List<Ubicacion> ubicaciones = new ArrayList<>();
 
     public Rack() {
     }
@@ -40,5 +42,26 @@ public class Rack {
 
     public void setNiveles(List<NivelRack> niveles) {
         this.niveles = niveles;
+    }
+
+    public List<Ubicacion> getUbicaciones() {
+        return ubicaciones;
+    }
+
+    public void setUbicaciones(List<Ubicacion> ubicaciones) {
+        this.ubicaciones = ubicaciones;
+    }
+
+    // Cantidad de configuraciones de nivel registradas.
+    public int getTotalPosiciones() {
+        if (niveles == null) {
+            return 0;
+        }
+
+        return (int) niveles.stream()
+                .filter(n -> n != null
+                        && n.getCantidadPosiciones() != null
+                        && !n.getCantidadPosiciones().isBlank())
+                .count();
     }
 }

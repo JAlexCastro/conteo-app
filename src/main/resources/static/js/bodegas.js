@@ -1,26 +1,25 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", function () {
 
-    // =================================
-    // BUSCAR BODEGAS
-    // =================================
+    // =========================================
+    // BÚSQUEDA DE BODEGAS
+    // =========================================
 
-    const buscador = document.getElementById("buscarBodega");
+    const buscarBodega = document.getElementById("buscarBodega");
     const warehouseItems = document.querySelectorAll(".warehouse-item");
 
-    if (buscador) {
+    if (buscarBodega) {
+        buscarBodega.addEventListener("input", function () {
 
-        buscador.addEventListener("input", () => {
-
-            const filtro = buscador.value
+            const busqueda = this.value
                 .toLowerCase()
                 .trim();
 
-            warehouseItems.forEach(item => {
+            warehouseItems.forEach(function (item) {
 
                 const nombre = item.dataset.nombre || "";
 
-                item.style.display = nombre.includes(filtro)
+                item.style.display = nombre.includes(busqueda)
                     ? ""
                     : "none";
 
@@ -29,68 +28,90 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // =================================
-    // INICIALIZAR FORMULARIO
-    // =================================
+    // =========================================
+    // ESTADO INICIAL DEL FORMULARIO DE BODEGA
+    // =========================================
 
-    const formulario = document.getElementById("bodegaForm");
+    const bodegaForm = document.getElementById("bodegaForm");
 
-    // Si estamos editando, mantener formulario visible
-    if (formulario && formulario.dataset.editando === "true") {
-        formulario.classList.add("visible");
+    if (bodegaForm) {
+
+        const editando = bodegaForm.dataset.editando === "true";
+
+        if (editando) {
+            bodegaForm.classList.add("active");
+        } else {
+            bodegaForm.classList.remove("active");
+        }
+
     }
 
-    // =================================
-    // CERRAR DRAWER AL CAMBIAR DE VISTA
-    // =================================
+    // =========================================
+    // CERRAR DRAWER AL SELECCIONAR BODEGA
+    // =========================================
 
-    document.querySelectorAll(".warehouse-select").forEach(link => {
-        link.addEventListener("click", () => {
+    const warehouseSelects = document.querySelectorAll(".warehouse-select");
+
+    warehouseSelects.forEach(function (link) {
+
+        link.addEventListener("click", function () {
+
             document.body.classList.remove("drawer-open");
+
         });
+
     });
 
 });
 
 
-// =================================
+// =========================================
 // FORMULARIO DE BODEGA
-// =================================
+// =========================================
 
 function abrirFormularioBodega() {
 
     const formulario = document.getElementById("bodegaForm");
 
-    if (!formulario) return;
+    if (!formulario) {
+        console.error("No se encontró el formulario #bodegaForm");
+        return;
+    }
 
-    formulario.classList.add("visible");
+    formulario.classList.add("active");
+    formulario.style.display = "block";
 
     formulario.scrollIntoView({
         behavior: "smooth",
         block: "start"
     });
-
-    const nombre = document.getElementById("nombre");
-
-    if (nombre) {
-        setTimeout(() => nombre.focus(), 300);
-    }
 }
 
 function cerrarFormularioBodega() {
 
     const formulario = document.getElementById("bodegaForm");
 
-    if (formulario) {
-        formulario.classList.remove("visible");
-    }
+    if (!formulario) return;
+
+    formulario.classList.remove("active");
+    formulario.style.display = "none";
+}
+
+
+function cerrarFormularioBodega() {
+
+    const formulario = document.getElementById("bodegaForm");
+
+    if (!formulario) return;
+
+    formulario.classList.remove("active");
 
 }
 
 
-// =================================
-// NIVELES DINÁMICOS
-// =================================
+// =========================================
+// AGREGAR ROW AL RACK
+// =========================================
 
 function agregarNivel() {
 
@@ -98,114 +119,126 @@ function agregarNivel() {
 
     if (!container) return;
 
-    const indice = container.querySelectorAll(".level-row").length;
+    const index = container.querySelectorAll(".level-row").length;
 
-    const numeroNivel = indice + 1;
+    const row = document.createElement("div");
 
-    const nivel = document.createElement("div");
+    row.className = "level-row";
 
-    nivel.className = "level-row";
-
-    nivel.innerHTML = `
+    row.innerHTML = `
         <div class="level-number">
-            <label>Nivel</label>
 
-            <input type="number"
-                   name="niveles[${indice}].numero"
-                   value="${numeroNivel}"
-                   min="1"
-                   required>
+            <label>ROW</label>
+
+            <input
+                type="text"
+                name="niveles[${index}].numero"
+                placeholder="Ej: R4"
+                maxlength="30"
+                required
+            >
+
         </div>
 
         <div class="level-positions">
-            <label>Posiciones</label>
 
-            <input type="number"
-                   name="niveles[${indice}].cantidadPosiciones"
-                   value="12"
-                   min="1"
-                   required>
+            <label>Identificador de posición</label>
+
+            <input
+                type="text"
+                name="niveles[${index}].cantidadPosiciones"
+                placeholder="Ej: 016"
+                maxlength="30"
+                required
+            >
+
         </div>
 
-        <button type="button"
-                class="btn-remove-level"
-                onclick="eliminarNivel(this)"
-                title="Eliminar nivel">
+        <button
+            type="button"
+            class="btn-remove-level"
+            onclick="eliminarNivel(this)"
+            title="Eliminar ROW"
+        >
             ×
         </button>
     `;
 
-    container.appendChild(nivel);
+    container.appendChild(row);
 
-    nivel.querySelector("input").focus();
+    actualizarIndicesNiveles();
+
 }
 
 
-// =================================
-// ELIMINAR NIVEL
-// =================================
+// =========================================
+// ELIMINAR ROW
+// =========================================
 
 function eliminarNivel(button) {
 
-    const container = document.getElementById("levelsContainer");
+    const row = button.closest(".level-row");
 
-    const niveles = container.querySelectorAll(".level-row");
+    if (!row) return;
 
-    if (niveles.length <= 1) {
-        alert("El rack debe tener al menos un nivel.");
-        return;
-    }
-
-    button.closest(".level-row").remove();
+    row.remove();
 
     actualizarIndicesNiveles();
+
 }
 
 
-// =================================
-// ACTUALIZAR ÍNDICES
-// =================================
+// =========================================
+// ACTUALIZAR ÍNDICES DE ROW
+// =========================================
 
 function actualizarIndicesNiveles() {
 
     const container = document.getElementById("levelsContainer");
 
-    const niveles = container.querySelectorAll(".level-row");
+    if (!container) return;
 
-    niveles.forEach((nivel, index) => {
+    const rows = container.querySelectorAll(".level-row");
 
-        const inputs = nivel.querySelectorAll("input");
+    rows.forEach(function (row, index) {
 
-        inputs[0].name = `niveles[${index}].numero`;
+        const inputs = row.querySelectorAll("input");
 
-        inputs[1].name = `niveles[${index}].cantidadPosiciones`;
+        if (inputs.length >= 2) {
+
+            inputs[0].name = `niveles[${index}].numero`;
+
+            inputs[1].name = `niveles[${index}].cantidadPosiciones`;
+
+        }
 
     });
 
 }
 
 
-// =================================
-// CONFIRMAR ELIMINACIÓN
-// =================================
+// =========================================
+// CONFIRMAR ELIMINACIONES
+// =========================================
 
 function confirmarEliminacion(tipo) {
 
+    let mensaje;
+
     if (tipo === "bodega") {
 
-        return confirm(
-            "¿Estás seguro de eliminar esta bodega?"
-        );
+        mensaje = "¿Estás seguro de eliminar esta bodega?";
+
+    } else if (tipo === "rack") {
+
+        mensaje = "¿Estás seguro de eliminar este rack?";
+
+    } else {
+
+        mensaje = "¿Estás seguro de realizar esta eliminación?";
 
     }
 
-    if (tipo === "rack") {
+    return window.confirm(mensaje);
 
-        return confirm(
-            "¿Estás seguro de eliminar este rack?"
-        );
-
-    }
-
-    return false;
 }

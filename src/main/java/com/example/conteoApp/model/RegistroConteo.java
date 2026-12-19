@@ -1,3 +1,4 @@
+
 package com.example.conteoApp.model;
 
 import java.time.LocalDateTime;
@@ -11,8 +12,9 @@ public class RegistroConteo {
     private Long bodegaId;
     private Long rackId;
 
-    private Integer nivel;
-    private Integer posicion;
+    private String nivel;
+    private String fila;
+    private String posicion;
 
     private String responsableRegistro;
     private String integranteUno;
@@ -50,19 +52,27 @@ public class RegistroConteo {
         this.rackId = rackId;
     }
 
-    public Integer getNivel() {
+    public String getNivel() {
         return nivel;
     }
 
-    public void setNivel(Integer nivel) {
+    public void setNivel(String nivel) {
         this.nivel = nivel;
     }
 
-    public Integer getPosicion() {
+    public String getFila() {
+        return fila;
+    }
+
+    public void setFila(String fila) {
+        this.fila = fila;
+    }
+
+    public String getPosicion() {
         return posicion;
     }
 
-    public void setPosicion(Integer posicion) {
+    public void setPosicion(String posicion) {
         this.posicion = posicion;
     }
 

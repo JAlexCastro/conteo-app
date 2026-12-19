@@ -1,8 +1,10 @@
+
 package com.example.conteoApp.controller;
 
 import com.example.conteoApp.model.Bodega;
 import com.example.conteoApp.model.Rack;
 import com.example.conteoApp.model.NivelRack;
+import com.example.conteoApp.model.Ubicacion;
 import com.example.conteoApp.service.BodegaService;
 
 import org.springframework.stereotype.Controller;
@@ -44,9 +46,12 @@ public class BodegaController {
         model.addAttribute("bodega", new Bodega());
 
         model.addAttribute("rack", nuevoRack());
+        model.addAttribute("ubicacion", new Ubicacion());
 
         model.addAttribute("modoEdicionBodega", false);
         model.addAttribute("modoEdicionRack", false);
+
+        agregarResumen(model);
 
         return "bodegas";
     }
@@ -76,9 +81,12 @@ public class BodegaController {
         model.addAttribute("bodegaSeleccionada", bodega);
         model.addAttribute("bodega", bodega);
         model.addAttribute("rack", nuevoRack());
+        model.addAttribute("ubicacion", new Ubicacion());
 
         model.addAttribute("modoEdicionBodega", true);
         model.addAttribute("modoEdicionRack", false);
+
+        agregarResumen(model);
 
         return "bodegas";
     }
@@ -168,9 +176,12 @@ public class BodegaController {
         model.addAttribute("bodegaSeleccionada", bodega);
         model.addAttribute("bodega", new Bodega());
         model.addAttribute("rack", rack);
+        model.addAttribute("ubicacion", new Ubicacion());
 
         model.addAttribute("modoEdicionBodega", false);
         model.addAttribute("modoEdicionRack", true);
+
+        agregarResumen(model);
 
         return "bodegas";
     }
@@ -230,6 +241,130 @@ public class BodegaController {
     }
 
     // =================================
+    // GUARDAR UBICACION DIRECTA
+    // =================================
+
+    @PostMapping("/{idBodega}/ubicaciones/guardar")
+    public String guardarUbicacionBodega(
+            @PathVariable Long idBodega,
+            @ModelAttribute Ubicacion ubicacion,
+            RedirectAttributes redirect) {
+
+        try {
+
+            bodegaService.guardarUbicacionBodega(
+                    idBodega,
+                    ubicacion
+            );
+
+            redirect.addFlashAttribute("mensaje",
+                    "Ubicación guardada correctamente.");
+
+        } catch (IllegalArgumentException e) {
+
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+
+        redirect.addAttribute("bodegaId", idBodega);
+
+        return "redirect:/bodegas";
+    }
+
+    // =================================
+    // ELIMINAR UBICACION DIRECTA
+    // =================================
+
+    @PostMapping("/{idBodega}/ubicaciones/eliminar/{idUbicacion}")
+    public String eliminarUbicacionBodega(
+            @PathVariable Long idBodega,
+            @PathVariable Long idUbicacion,
+            RedirectAttributes redirect) {
+
+        try {
+
+            bodegaService.eliminarUbicacionBodega(
+                    idBodega,
+                    idUbicacion
+            );
+
+            redirect.addFlashAttribute("mensaje",
+                    "Ubicación eliminada correctamente.");
+
+        } catch (IllegalArgumentException e) {
+
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+
+        redirect.addAttribute("bodegaId", idBodega);
+
+        return "redirect:/bodegas";
+    }
+
+    // =================================
+    // GUARDAR UBICACION EN RACK
+    // =================================
+
+    @PostMapping("/{idBodega}/racks/{idRack}/ubicaciones/guardar")
+    public String guardarUbicacionRack(
+            @PathVariable Long idBodega,
+            @PathVariable Long idRack,
+            @ModelAttribute Ubicacion ubicacion,
+            RedirectAttributes redirect) {
+
+        try {
+
+            bodegaService.guardarUbicacionRack(
+                    idBodega,
+                    idRack,
+                    ubicacion
+            );
+
+            redirect.addFlashAttribute("mensaje",
+                    "Ubicación guardada correctamente.");
+
+        } catch (IllegalArgumentException e) {
+
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+
+        redirect.addAttribute("bodegaId", idBodega);
+
+        return "redirect:/bodegas";
+    }
+
+    // =================================
+    // ELIMINAR UBICACION DE RACK
+    // =================================
+
+    @PostMapping("/{idBodega}/racks/{idRack}/ubicaciones/eliminar/{idUbicacion}")
+    public String eliminarUbicacionRack(
+            @PathVariable Long idBodega,
+            @PathVariable Long idRack,
+            @PathVariable Long idUbicacion,
+            RedirectAttributes redirect) {
+
+        try {
+
+            bodegaService.eliminarUbicacionRack(
+                    idBodega,
+                    idRack,
+                    idUbicacion
+            );
+
+            redirect.addFlashAttribute("mensaje",
+                    "Ubicación eliminada correctamente.");
+
+        } catch (IllegalArgumentException e) {
+
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+
+        redirect.addAttribute("bodegaId", idBodega);
+
+        return "redirect:/bodegas";
+    }
+
+    // =================================
     // CREAR RACK VACÍO
     // =================================
 
@@ -240,11 +375,15 @@ public class BodegaController {
         rack.setNiveles(new ArrayList<>());
 
         rack.getNiveles().add(
-                new NivelRack(1, 12)
+                new NivelRack("1", "P01")
         );
 
         return rack;
     }
+
+    // =================================
+    // RESUMEN
+    // =================================
 
     private void agregarResumen(Model model) {
 

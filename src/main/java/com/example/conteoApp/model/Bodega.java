@@ -1,3 +1,4 @@
+
 package com.example.conteoApp.model;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ public class Bodega {
     private boolean utilizaRacks;
 
     private List<Rack> racks = new ArrayList<>();
+    private List<Ubicacion> ubicaciones = new ArrayList<>();
 
     public Bodega() {
     }
@@ -61,5 +63,13 @@ public class Bodega {
 
     public void setRacks(List<Rack> racks) {
         this.racks = racks;
+    }
+
+    public List<Ubicacion> getUbicaciones() {
+        return ubicaciones;
+    }
+
+    public void setUbicaciones(List<Ubicacion> ubicaciones) {
+        this.ubicaciones = ubicaciones;
     }
 }

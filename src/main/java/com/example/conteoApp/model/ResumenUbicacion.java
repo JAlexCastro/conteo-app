@@ -10,8 +10,9 @@ public class ResumenUbicacion {
 
     private Long rackId;
     private String rackCodigo;
-    private Integer nivel;
-    private Integer posicion;
+    private String nivel;
+    private String fila;
+    private String posicion;
 
     private List<ResumenProducto> productos = new ArrayList<>();
 
@@ -21,12 +22,14 @@ public class ResumenUbicacion {
     public ResumenUbicacion(
             Long rackId,
             String rackCodigo,
-            Integer nivel,
-            Integer posicion) {
+            String nivel,
+            String fila,
+            String posicion) {
 
         this.rackId = rackId;
         this.rackCodigo = rackCodigo;
         this.nivel = nivel;
+        this.fila = fila;
         this.posicion = posicion;
     }
 
@@ -46,19 +49,27 @@ public class ResumenUbicacion {
         this.rackCodigo = rackCodigo;
     }
 
-    public Integer getNivel() {
+    public String getNivel() {
         return nivel;
     }
 
-    public void setNivel(Integer nivel) {
+    public void setNivel(String nivel) {
         this.nivel = nivel;
     }
 
-    public Integer getPosicion() {
+    public String getFila() {
+        return fila;
+    }
+
+    public void setFila(String fila) {
+        this.fila = fila;
+    }
+
+    public String getPosicion() {
         return posicion;
     }
 
-    public void setPosicion(Integer posicion) {
+    public void setPosicion(String posicion) {
         this.posicion = posicion;
     }
 
@@ -71,7 +82,6 @@ public class ResumenUbicacion {
                 ? productos : new ArrayList<>();
     }
 
-    // Cuenta los códigos de productos diferentes en esta ubicación.
     public int getTotalProductos() {
         return (int) productos.stream()
                 .filter(Objects::nonNull)
@@ -81,12 +91,10 @@ public class ResumenUbicacion {
                 .count();
     }
 
-    // Cuenta los registros de producto y lote.
     public int getTotalRegistros() {
         return productos.size();
     }
 
-    // Suma las cantidades físicas de todos los productos.
     public BigDecimal getCantidadTotal() {
         return productos.stream()
                 .filter(Objects::nonNull)
@@ -95,8 +103,6 @@ public class ResumenUbicacion {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // Agrega un producto o acumula su cantidad si ya existe
-    // el mismo código y lote en esta ubicación.
     public void agregarProducto(ResumenProducto nuevo) {
 
         if (nuevo == null) {

@@ -1,32 +1,32 @@
-package com.example.conteoApp.model;
 
+package com.example.conteoApp.model;
 
 public class NivelRack {
 
-    private Integer numero;
-    private Integer cantidadPosiciones;
+    private String numero;
+    private String cantidadPosiciones;
 
     public NivelRack() {
     }
 
-    public NivelRack(Integer numero, Integer cantidadPosiciones) {
+    public NivelRack(String numero, String cantidadPosiciones) {
         this.numero = numero;
         this.cantidadPosiciones = cantidadPosiciones;
     }
 
-    public Integer getNumero() {
+    public String getNumero() {
         return numero;
     }
 
-    public void setNumero(Integer numero) {
+    public void setNumero(String numero) {
         this.numero = numero;
     }
 
-    public Integer getCantidadPosiciones() {
+    public String getCantidadPosiciones() {
         return cantidadPosiciones;
     }
 
-    public void setCantidadPosiciones(Integer cantidadPosiciones) {
+    public void setCantidadPosiciones(String cantidadPosiciones) {
         this.cantidadPosiciones = cantidadPosiciones;
     }
 }

@@ -30,7 +30,9 @@ public class ResumenBodegaService {
         this.bodegaService = bodegaService;
     }
 
-    // Construye el resumen de las bodegas con registros de conteo.
+    /**
+     * Construye el resumen de las bodegas con registros de conteo.
+     */
     public List<ResumenBodega> generarResumen(Long inventarioId) {
 
         Inventario inventario =
@@ -54,11 +56,13 @@ public class ResumenBodegaService {
                             bodega.getId()))
                     .findFirst()
                     .orElseGet(() -> {
+
                         ResumenBodega nuevo = new ResumenBodega(
                                 bodega.getId(),
                                 bodega.getNombre());
 
                         resumenes.add(nuevo);
+
                         return nuevo;
                     });
 
@@ -66,6 +70,7 @@ public class ResumenBodegaService {
             String rackCodigo = null;
 
             if (registro.getRackId() != null) {
+
                 Rack rack = bodegaService.obtenerRack(
                         bodega,
                         registro.getRackId());
@@ -77,7 +82,7 @@ public class ResumenBodegaService {
 
             final String codigoRack = rackCodigo;
 
-            // Identifica la ubicación dentro de la bodega.
+            // Identifica la ubicación completa.
             ResumenUbicacion ubicacion = resumen.getUbicaciones()
                     .stream()
                     .filter(u -> Objects.equals(
@@ -87,21 +92,27 @@ public class ResumenBodegaService {
                             u.getNivel(),
                             registro.getNivel()))
                     .filter(u -> Objects.equals(
+                            u.getFila(),
+                            registro.getFila()))
+                    .filter(u -> Objects.equals(
                             u.getPosicion(),
                             registro.getPosicion()))
                     .findFirst()
                     .orElseGet(() -> {
+
                         ResumenUbicacion nueva = new ResumenUbicacion(
                                 registro.getRackId(),
                                 codigoRack,
                                 registro.getNivel(),
+                                registro.getFila(),
                                 registro.getPosicion());
 
                         resumen.getUbicaciones().add(nueva);
+
                         return nueva;
                     });
 
-            // Incorpora cada producto y lote sin fusionar sus datos.
+            // Incorpora cada producto y lote.
             for (DetalleConteo detalle : registro.getDetalles()) {
 
                 ResumenProducto producto = new ResumenProducto(
