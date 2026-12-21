@@ -31,11 +31,110 @@ public class BodegaService {
         return bodegas.get(id);
     }
 
+    /**
+     * Reemplaza todas las bodegas por las recibidas.
+     * Se utiliza en la importación masiva de Excel.
+     */
+    public void reemplazarTodasLasBodegas(List<Bodega> nuevasBodegas) {
+
+        if (nuevasBodegas == null || nuevasBodegas.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No hay bodegas para importar.");
+        }
+
+        // Validar nombres duplicados antes de modificar la lista.
+        Set<String> nombres = new HashSet<>();
+
+        for (Bodega bodega : nuevasBodegas) {
+
+            if (bodega == null || bodega.getNombre() == null
+                    || bodega.getNombre().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Todas las bodegas deben tener un nombre.");
+            }
+
+            String nombre = normalizarTexto(bodega.getNombre());
+
+            if (!nombres.add(nombre)) {
+                throw new IllegalArgumentException(
+                        "Bodega duplicada: " + bodega.getNombre());
+            }
+
+            if (bodega.getRacks() == null || bodega.getRacks().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "La bodega " + bodega.getNombre()
+                                + " no contiene racks.");
+            }
+
+            Set<String> codigosRack = new HashSet<>();
+
+            for (Rack rack : bodega.getRacks()) {
+
+                if (rack == null || rack.getCodigo() == null
+                        || rack.getCodigo().isBlank()) {
+                    throw new IllegalArgumentException(
+                            "Hay un rack sin código en la bodega "
+                                    + bodega.getNombre());
+                }
+
+                if (!codigosRack.add(normalizarTexto(rack.getCodigo()))) {
+                    throw new IllegalArgumentException(
+                            "Rack duplicado: " + rack.getCodigo()
+                                    + " en la bodega " + bodega.getNombre());
+                }
+
+                if (rack.getUbicaciones() == null
+                        || rack.getUbicaciones().isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "El rack " + rack.getCodigo()
+                                    + " no contiene ubicaciones.");
+                }
+            }
+        }
+
+        // La validación terminó. Ahora se reemplaza la lista central.
+        bodegas.clear();
+
+        siguienteIdBodega = 1L;
+        siguienteIdRack = 1L;
+        siguienteIdUbicacion = 1L;
+
+        for (Bodega bodega : nuevasBodegas) {
+
+            bodega.setId(siguienteIdBodega++);
+            bodega.setNombre(bodega.getNombre().trim());
+            bodega.setUtilizaRacks(true);
+            bodega.setDescripcion(
+                    bodega.getDescripcion() == null
+                            ? ""
+                            : bodega.getDescripcion());
+
+            if (bodega.getUbicaciones() == null) {
+                bodega.setUbicaciones(new ArrayList<>());
+            }
+
+            for (Rack rack : bodega.getRacks()) {
+
+                rack.setId(siguienteIdRack++);
+                rack.setCodigo(rack.getCodigo().trim());
+
+                if (rack.getNiveles() == null) {
+                    rack.setNiveles(new ArrayList<>());
+                }
+
+                for (Ubicacion ubicacion : rack.getUbicaciones()) {
+                    ubicacion.setId(siguienteIdUbicacion++);
+                }
+            }
+
+            bodegas.put(bodega.getId(), bodega);
+        }
+    }
+
     public Bodega guardarBodega(Bodega bodega) {
 
         validarBodega(bodega);
 
-        // Registrar nueva bodega
         if (bodega.getId() == null) {
 
             bodega.setId(siguienteIdBodega++);
@@ -53,22 +152,16 @@ public class BodegaService {
             return bodega;
         }
 
-        // Buscar bodega existente
         Bodega existente = bodegas.get(bodega.getId());
 
         if (existente == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
-        // No permitir desactivar racks si existen racks registrados
         if (!bodega.isUtilizaRacks()
                 && !existente.getRacks().isEmpty()) {
-
             throw new IllegalArgumentException(
-                    "No puedes desactivar los racks mientras existan racks registrados."
-            );
+                    "No puedes desactivar los racks mientras existan racks registrados.");
         }
 
         existente.setNombre(bodega.getNombre().trim());
@@ -83,21 +176,17 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(id);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         if (!bodega.getRacks().isEmpty()) {
             throw new IllegalArgumentException(
-                    "No puedes eliminar una bodega que contiene racks."
-            );
+                    "No puedes eliminar una bodega que contiene racks.");
         }
 
         if (!bodega.getUbicaciones().isEmpty()) {
             throw new IllegalArgumentException(
-                    "No puedes eliminar una bodega que contiene ubicaciones."
-            );
+                    "No puedes eliminar una bodega que contiene ubicaciones.");
         }
 
         bodegas.remove(id);
@@ -112,35 +201,28 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         if (!bodega.isUtilizaRacks()) {
             throw new IllegalArgumentException(
-                    "Esta bodega no utiliza racks."
-            );
+                    "Esta bodega no utiliza racks.");
         }
 
         validarRack(rack);
 
         String codigo = rack.getCodigo().trim();
 
-        // Validar numeración duplicada
         boolean duplicado = bodega.getRacks().stream()
                 .anyMatch(r ->
                         r.getCodigo().equalsIgnoreCase(codigo)
-                                && !Objects.equals(r.getId(), rack.getId())
-                );
+                                && !Objects.equals(r.getId(), rack.getId()));
 
         if (duplicado) {
             throw new IllegalArgumentException(
-                    "Ya existe un rack con esa numeración en esta bodega."
-            );
+                    "Ya existe un rack con esa numeración en esta bodega.");
         }
 
-        // Registrar nuevo rack
         if (rack.getId() == null) {
 
             rack.setId(siguienteIdRack++);
@@ -155,25 +237,17 @@ public class BodegaService {
             return rack;
         }
 
-        // Actualizar rack existente
         Rack existente = obtenerRack(bodega, rack.getId());
 
         if (existente == null) {
-            throw new IllegalArgumentException(
-                    "El rack no existe."
-            );
+            throw new IllegalArgumentException("El rack no existe.");
         }
 
         existente.setCodigo(codigo);
-
         existente.setNiveles(
                 rack.getNiveles() != null
                         ? rack.getNiveles()
-                        : new ArrayList<>()
-        );
-
-        // No reemplazamos las ubicaciones existentes.
-        // Así se conservan al editar el rack.
+                        : new ArrayList<>());
 
         return existente;
     }
@@ -195,25 +269,19 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         Rack rack = obtenerRack(bodega, idRack);
 
         if (rack == null) {
-            throw new IllegalArgumentException(
-                    "El rack no existe."
-            );
+            throw new IllegalArgumentException("El rack no existe.");
         }
 
         if (rack.getUbicaciones() != null
                 && !rack.getUbicaciones().isEmpty()) {
-
             throw new IllegalArgumentException(
-                    "No puedes eliminar un rack que contiene ubicaciones."
-            );
+                    "No puedes eliminar un rack que contiene ubicaciones.");
         }
 
         bodega.getRacks().remove(rack);
@@ -230,15 +298,12 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         if (bodega.isUtilizaRacks()) {
             throw new IllegalArgumentException(
-                    "Esta bodega utiliza racks. Registra la ubicación dentro de un rack."
-            );
+                    "Esta bodega utiliza racks. Registra la ubicación dentro de un rack.");
         }
 
         validarUbicacion(ubicacion);
@@ -247,13 +312,9 @@ public class BodegaService {
             bodega.setUbicaciones(new ArrayList<>());
         }
 
-        validarUbicacionDuplicada(
-                bodega.getUbicaciones(),
-                ubicacion
-        );
+        validarUbicacionDuplicada(bodega.getUbicaciones(), ubicacion);
 
         ubicacion.setId(siguienteIdUbicacion++);
-
         bodega.getUbicaciones().add(ubicacion);
 
         return ubicacion;
@@ -266,18 +327,14 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         boolean eliminado = bodega.getUbicaciones()
                 .removeIf(u -> Objects.equals(u.getId(), idUbicacion));
 
         if (!eliminado) {
-            throw new IllegalArgumentException(
-                    "La ubicación no existe."
-            );
+            throw new IllegalArgumentException("La ubicación no existe.");
         }
     }
 
@@ -293,23 +350,19 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         if (!bodega.isUtilizaRacks()) {
             throw new IllegalArgumentException(
-                    "Esta bodega no utiliza racks."
-            );
+                    "Esta bodega no utiliza racks.");
         }
 
         Rack rack = obtenerRack(bodega, idRack);
 
         if (rack == null) {
             throw new IllegalArgumentException(
-                    "El rack no existe en esta bodega."
-            );
+                    "El rack no existe en esta bodega.");
         }
 
         validarUbicacion(ubicacion);
@@ -318,13 +371,9 @@ public class BodegaService {
             rack.setUbicaciones(new ArrayList<>());
         }
 
-        validarUbicacionDuplicada(
-                rack.getUbicaciones(),
-                ubicacion
-        );
+        validarUbicacionDuplicada(rack.getUbicaciones(), ubicacion);
 
         ubicacion.setId(siguienteIdUbicacion++);
-
         rack.getUbicaciones().add(ubicacion);
 
         return ubicacion;
@@ -338,26 +387,20 @@ public class BodegaService {
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException(
-                    "La bodega no existe."
-            );
+            throw new IllegalArgumentException("La bodega no existe.");
         }
 
         Rack rack = obtenerRack(bodega, idRack);
 
         if (rack == null) {
-            throw new IllegalArgumentException(
-                    "El rack no existe."
-            );
+            throw new IllegalArgumentException("El rack no existe.");
         }
 
         boolean eliminado = rack.getUbicaciones()
                 .removeIf(u -> Objects.equals(u.getId(), idUbicacion));
 
         if (!eliminado) {
-            throw new IllegalArgumentException(
-                    "La ubicación no existe."
-            );
+            throw new IllegalArgumentException("La ubicación no existe.");
         }
     }
 
@@ -369,16 +412,13 @@ public class BodegaService {
 
         if (bodega == null) {
             throw new IllegalArgumentException(
-                    "La información de la bodega es obligatoria."
-            );
+                    "La información de la bodega es obligatoria.");
         }
 
         if (bodega.getNombre() == null
                 || bodega.getNombre().isBlank()) {
-
             throw new IllegalArgumentException(
-                    "El nombre de la bodega es obligatorio."
-            );
+                    "El nombre de la bodega es obligatorio.");
         }
 
         String nombre = bodega.getNombre().trim();
@@ -386,26 +426,19 @@ public class BodegaService {
         boolean duplicado = bodegas.values().stream()
                 .anyMatch(b ->
                         b.getNombre().equalsIgnoreCase(nombre)
-                                && !Objects.equals(b.getId(), bodega.getId())
-                );
+                                && !Objects.equals(b.getId(), bodega.getId()));
 
         if (duplicado) {
             throw new IllegalArgumentException(
-                    "Ya existe una bodega con ese nombre."
-            );
+                    "Ya existe una bodega con ese nombre.");
         }
     }
-
-    // =================================
-    // VALIDAR RACK Y NIVELES DE TEXTO
-    // =================================
 
     private void validarRack(Rack rack) {
 
         if (rack.getNiveles() == null || rack.getNiveles().isEmpty()) {
             throw new IllegalArgumentException(
-                    "El rack debe tener al menos una ROW."
-            );
+                    "El rack debe tener al menos una ROW.");
         }
 
         for (int i = 0; i < rack.getNiveles().size(); i++) {
@@ -417,10 +450,8 @@ public class BodegaService {
                     || actual.getNumero().isBlank()
                     || actual.getCantidadPosiciones() == null
                     || actual.getCantidadPosiciones().isBlank()) {
-
                 throw new IllegalArgumentException(
-                        "Todos los campos ROW y posición son obligatorios."
-                );
+                        "Todos los campos ROW y posición son obligatorios.");
             }
 
             for (int j = 0; j < i; j++) {
@@ -435,48 +466,32 @@ public class BodegaService {
 
                 if (mismaRow && mismaPosicion) {
                     throw new IllegalArgumentException(
-                            "No puede repetirse la combinación ROW y posición."
-                    );
+                            "No puede repetirse la combinación ROW y posición.");
                 }
             }
         }
     }
 
-    // =================================
-    // VALIDAR UBICACION
-    // =================================
-
     private void validarUbicacion(Ubicacion ubicacion) {
 
         if (ubicacion == null) {
             throw new IllegalArgumentException(
-                    "La información de la ubicación es obligatoria."
-            );
+                    "La información de la ubicación es obligatoria.");
         }
 
         if (ubicacion.getFila() == null
                 || ubicacion.getFila().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "La fila es obligatoria."
-            );
+            throw new IllegalArgumentException("La fila es obligatoria.");
         }
 
         if (ubicacion.getPosicion() == null
                 || ubicacion.getPosicion().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "La posición es obligatoria."
-            );
+            throw new IllegalArgumentException("La posición es obligatoria.");
         }
 
         ubicacion.setFila(ubicacion.getFila().trim());
         ubicacion.setPosicion(ubicacion.getPosicion().trim());
     }
-
-    // =================================
-    // VALIDAR UBICACIONES DUPLICADAS
-    // =================================
 
     private void validarUbicacionDuplicada(
             List<Ubicacion> ubicaciones,
@@ -485,13 +500,18 @@ public class BodegaService {
         boolean duplicada = ubicaciones.stream()
                 .anyMatch(u ->
                         u.getFila().equalsIgnoreCase(nueva.getFila())
-                                && u.getPosicion().equalsIgnoreCase(nueva.getPosicion())
-                );
+                                && u.getPosicion().equalsIgnoreCase(nueva.getPosicion()));
 
         if (duplicada) {
             throw new IllegalArgumentException(
-                    "Ya existe esa combinación de fila y posición."
-            );
+                    "Ya existe esa combinación de fila y posición.");
         }
+    }
+
+    private String normalizarTexto(String texto) {
+        return texto == null
+                ? ""
+                : texto.trim().replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
     }
 }

@@ -765,3 +765,143 @@
         font-size: 10px;
     }
 }
+
+
+/* =========================================
+   IMPORTACIÓN DE UBICACIONES DESDE EXCEL
+========================================= */
+
+.excel-import-section {
+    margin-top: 20px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.excel-import-section .section-heading {
+    margin-bottom: 18px;
+}
+
+.excel-import-section h3 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.excel-import-section p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.excel-import-description {
+    margin-bottom: 18px;
+}
+
+.excel-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.excel-columns span {
+    padding: 8px 14px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.excel-import-description .text-muted {
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.excel-import-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.excel-import-form .form-group {
+    flex: 1;
+    min-width: 220px;
+}
+
+.excel-import-form label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.excel-import-form input[type="file"] {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    color: #475569;
+    font-size: 12px;
+}
+
+.excel-import-form .btn-primary {
+    min-height: 40px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.excel-import-form .btn-primary:hover {
+    background: #1d4ed8;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    .excel-import-section {
+        padding: 16px;
+    }
+
+    .excel-import-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .excel-import-form .form-group {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .excel-import-form .btn-primary {
+        width: 100%;
+    }
+
+    .excel-columns {
+        gap: 6px;
+    }
+
+    .excel-columns span {
+        padding: 7px 10px;
+        font-size: 11px;
+    }
+}

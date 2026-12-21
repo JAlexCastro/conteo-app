@@ -269,6 +269,81 @@
 
             </section>
 
+            <!-- IMPORTACIÓN MASIVA DE UBICACIONES -->
+
+            <section class="card excel-import-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h3>Importar ubicaciones desde Excel</h3>
+                        <p>
+                            Importa masivamente las ubicaciones de tus bodegas
+                            y racks mediante un archivo Excel.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="excel-import-description">
+                    <p>
+                        El archivo debe contener las siguientes columnas:
+                    </p>
+
+                    <div class="excel-columns">
+                        <span>BODEGA</span>
+                        <span>RACK</span>
+                        <span>POSICION</span>
+                        <span>ROW</span>
+                    </div>
+
+                    <p class="text-muted">
+                        Solo se aceptan bodegas y racks previamente registrados.
+                        No se crearán automáticamente.
+                    </p>
+                </div>
+
+                <!-- IMPORTAR UBICACIONES -->
+
+                <form th:action="@{/bodegas/importar}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      class="excel-import-form">
+
+                    <div class="form-group">
+                        <label for="archivoRacks">
+                            Seleccionar archivo Excel (.xlsx)
+                        </label>
+
+                        <input type="file"
+                               id="archivoRacks"
+                               name="archivo"
+                               accept=".xlsx"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        Importar ubicaciones
+                    </button>
+
+                </form>
+
+                <!-- ELIMINAR TODAS LAS UBICACIONES -->
+
+                <div class="form-actions" style="margin-top: 20px;">
+
+                    <form th:action="@{/bodegas/eliminar-ubicaciones}"
+                          method="post"
+                          onsubmit="return confirm('¿Estás seguro de eliminar TODAS las ubicaciones de todos los racks? Esta acción no se puede deshacer.');">
+
+                        <button type="submit" class="btn-delete">
+                            Eliminar todas las ubicaciones
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
             <!-- ADMINISTRACIÓN DE RACKS -->
 
             <section class="rack-section"
@@ -377,9 +452,7 @@
                                 <button type="button"
                                         class="btn-add-level"
                                         onclick="agregarNivel()">
-
                                     + Agregar ROW
-
                                 </button>
 
                             </div>
@@ -419,9 +492,7 @@
                                             class="btn-remove-level"
                                             onclick="eliminarNivel(this)"
                                             title="Eliminar ROW">
-
                                         ×
-
                                     </button>
 
                                 </div>

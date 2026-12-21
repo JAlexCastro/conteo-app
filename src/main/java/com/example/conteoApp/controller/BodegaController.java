@@ -12,6 +12,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.conteoApp.service.ExcelRackService;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+
 import java.util.ArrayList;
 
 @Controller
@@ -20,8 +24,14 @@ public class BodegaController {
 
     private final BodegaService bodegaService;
 
-    public BodegaController(BodegaService bodegaService) {
+    private final ExcelRackService excelRackService;
+
+    public BodegaController(
+            BodegaService bodegaService,
+            ExcelRackService excelRackService) {
+
         this.bodegaService = bodegaService;
+        this.excelRackService = excelRackService;
     }
 
     // =================================
@@ -400,4 +410,32 @@ public class BodegaController {
         model.addAttribute("totalRacks", totalRacks);
         model.addAttribute("bodegasConRacks", bodegasConRacks);
     }
+
+
+    @PostMapping("/importar")
+    public String importar(
+            @RequestParam("archivo") MultipartFile archivo,
+            @RequestParam(required = false) Long bodegaId,
+            RedirectAttributes redirect) {
+
+        try {
+            int cantidad = excelRackService.importar(archivo);
+
+            redirect.addFlashAttribute(
+                    "mensaje",
+                    "Ubicaciones importadas correctamente: " + cantidad);
+
+        } catch (IllegalArgumentException | IOException ex) {
+
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+
+        if (bodegaId != null) {
+            redirect.addAttribute("bodegaId", bodegaId);
+        }
+
+        return "redirect:/bodegas";
+    }
+
+
 }
