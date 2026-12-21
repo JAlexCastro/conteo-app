@@ -175,35 +175,53 @@ public class InventarioService {
      * Bodega con racks:
      * valida rack, nivel, fila y posición.
      */
+
     private void validarUbicacion(RegistroConteo registro) {
 
         Bodega bodega = bodegaService.obtenerBodega(
                 registro.getBodegaId()
         );
 
+        if (bodega == null) {
+            throw new IllegalArgumentException(
+                    "La bodega seleccionada no existe."
+            );
+        }
+
         // BODEGA SIN RACKS
         if (!bodega.isUtilizaRacks()) {
 
             if (registro.getRackId() != null
                     || registro.getNivel() != null) {
-
                 throw new IllegalArgumentException(
                         "Esta bodega no utiliza racks ni niveles."
                 );
             }
 
-            validarTexto(registro.getFila(), "Debe indicar la fila.");
-            validarTexto(registro.getPosicion(), "Debe indicar la posición.");
+            List<Ubicacion> ubicaciones = bodega.getUbicaciones();
 
-            boolean ubicacionExiste = existeUbicacion(
-                    bodega.getUbicaciones(),
-                    registro.getFila(),
-                    registro.getPosicion()
+            // Bodega sin ubicaciones: conteo directo.
+            if (ubicaciones == null || ubicaciones.isEmpty()) {
+
+                registro.setFila(null);
+                registro.setPosicion(null);
+                return;
+            }
+
+            validarTexto(registro.getFila(), "Debe seleccionar una fila.");
+
+            validarTexto(
+                    registro.getPosicion(),
+                    "Debe seleccionar una posición."
             );
 
-            if (!ubicacionExiste) {
+            if (!existeUbicacion(
+                    ubicaciones,
+                    registro.getFila(),
+                    registro.getPosicion())) {
+
                 throw new IllegalArgumentException(
-                        "La fila y posición indicadas no existen en esta bodega."
+                        "La fila y posición no existen en esta bodega."
                 );
             }
 
@@ -217,10 +235,6 @@ public class InventarioService {
             );
         }
 
-        validarTexto(registro.getNivel(), "Debe indicar el nivel.");
-        validarTexto(registro.getFila(), "Debe indicar la fila.");
-        validarTexto(registro.getPosicion(), "Debe indicar la posición.");
-
         Rack rack = bodegaService.obtenerRack(
                 bodega,
                 registro.getRackId()
@@ -232,36 +246,48 @@ public class InventarioService {
             );
         }
 
-        // Comprobar que el nivel exista en el rack.
+        List<Ubicacion> ubicaciones = rack.getUbicaciones();
+
+        // Rack sin ubicaciones físicas configuradas.
+        if (ubicaciones == null || ubicaciones.isEmpty()) {
+            registro.setNivel(null);
+            registro.setFila(null);
+            registro.setPosicion(null);
+            return;
+        }
+
+        validarTexto(registro.getNivel(), "Debe seleccionar una ROW.");
+
+        validarTexto(registro.getPosicion(), "Debe seleccionar una posición.");
+
+        // La ROW y la fila representan el mismo identificador.
+        registro.setFila(registro.getNivel());
+
         boolean nivelValido = rack.getNiveles() != null
                 && rack.getNiveles().stream()
-                .anyMatch(n ->
-                        n != null
-                                && Objects.equals(
-                                n.getNumero(),
-                                registro.getNivel()
-                        )
-                );
+                .anyMatch(n -> n != null
+                        && Objects.equals(
+                        n.getNumero(),
+                        registro.getNivel()
+                ));
 
         if (!nivelValido) {
             throw new IllegalArgumentException(
-                    "El nivel seleccionado no existe en este rack."
+                    "La ROW seleccionada no existe en este rack."
             );
         }
 
-        // Comprobar que la fila y posición estén registradas en el rack.
-        boolean ubicacionExiste = existeUbicacion(
-                rack.getUbicaciones(),
+        if (!existeUbicacion(
+                ubicaciones,
                 registro.getFila(),
-                registro.getPosicion()
-        );
+                registro.getPosicion())) {
 
-        if (!ubicacionExiste) {
             throw new IllegalArgumentException(
-                    "La fila y posición indicadas no existen en este rack."
+                    "La ROW y posición indicadas no existen en este rack."
             );
         }
     }
+
 
     /**
      * Comprueba si existe una combinación de fila y posición.

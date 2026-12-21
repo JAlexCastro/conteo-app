@@ -5,22 +5,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const rackSelect = document.getElementById("rackId");
     const nivelSelect = document.getElementById("nivel");
     const posicionSelect = document.getElementById("posicion");
+    const filaHidden = document.getElementById("fila");
+
+    const grupoRack = document.getElementById("grupoRack");
+    const grupoNivel = document.getElementById("grupoNivel");
+    const grupoPosicion = document.getElementById("grupoPosicion");
 
     const avisoUbicacion = document.getElementById("ubicacionSimple");
     const tablaProductos = document.getElementById("productosConteo");
     const btnAgregar = document.getElementById("btnAgregarProducto");
     const formConteo = document.getElementById("formConteo");
 
-    // Conserva las opciones originales generadas por Thymeleaf.
-    const racksOriginales = [...rackSelect.querySelectorAll("option")]
-        .filter(option => option.value !== "")
-        .map(option => option.cloneNode(true));
+    // Ubicaciones registradas en BodegaService.
+    const ubicaciones = [
+        ...document.querySelectorAll("#ubicacionesRegistradas option")
+    ];
 
-    const nivelesOriginales = [...nivelSelect.querySelectorAll("option")]
-        .filter(option => option.value !== "")
-        .map(option => option.cloneNode(true));
+    // Opciones originales de racks y ROW.
+    const racksOriginales = [
+        ...rackSelect.querySelectorAll("option")
+    ].filter(option => option.value);
 
-    // Reinicia un selector sin perder las opciones originales.
+    const nivelesOriginales = [
+        ...nivelSelect.querySelectorAll("option")
+    ].filter(option => option.value);
+
+
+    // ==========================================
+    // UTILIDADES
+    // ==========================================
+
     function resetSelect(select, texto) {
 
         select.innerHTML = "";
@@ -32,7 +46,58 @@ document.addEventListener("DOMContentLoaded", () => {
         select.appendChild(option);
     }
 
-    // Actualiza los racks disponibles según la bodega seleccionada.
+
+    function opcionesUbicacion(bodegaId, rackId) {
+
+        return ubicaciones.filter(ubicacion =>
+            ubicacion.dataset.bodega === bodegaId &&
+            (ubicacion.dataset.rack || "") === (rackId || "")
+        );
+    }
+
+
+    // ==========================================
+    // CARGAR POSICIONES
+    // ==========================================
+
+    function cargarPosiciones(bodegaId, rackId, fila) {
+
+        resetSelect(posicionSelect, "Seleccionar posición");
+
+        const posiciones = opcionesUbicacion(bodegaId, rackId)
+            .filter(ubicacion =>
+                fila === null || ubicacion.dataset.fila === fila
+            );
+
+        posiciones.forEach(ubicacion => {
+
+            const option = document.createElement("option");
+
+            option.value = ubicacion.value;
+
+            // Para bodegas sin racks mostramos también la fila.
+            option.textContent = rackId
+                ? ubicacion.value
+                : `${ubicacion.dataset.fila} - ${ubicacion.value}`;
+
+            option.dataset.fila = ubicacion.dataset.fila;
+
+            posicionSelect.appendChild(option);
+        });
+
+        posicionSelect.disabled = posiciones.length === 0;
+        posicionSelect.required = posiciones.length > 0;
+
+        if (posiciones.length === 0) {
+            posicionSelect.required = false;
+        }
+    }
+
+
+    // ==========================================
+    // ACTUALIZAR BODEGA
+    // ==========================================
+
     function actualizarBodega() {
 
         const opcion = bodegaSelect.selectedOptions[0];
@@ -41,43 +106,82 @@ document.addEventListener("DOMContentLoaded", () => {
             opcion?.dataset.utilizaRacks === "true";
 
         resetSelect(rackSelect, "Seleccionar rack");
-        resetSelect(nivelSelect, "Seleccionar nivel");
+        resetSelect(nivelSelect, "Seleccionar ROW");
         resetSelect(posicionSelect, "Seleccionar posición");
 
         rackSelect.disabled = true;
         nivelSelect.disabled = true;
         posicionSelect.disabled = true;
 
-        rackSelect.required = utilizaRacks;
-        nivelSelect.required = utilizaRacks;
-        posicionSelect.required = utilizaRacks;
+        rackSelect.required = false;
+        nivelSelect.required = false;
+        posicionSelect.required = false;
 
-        avisoUbicacion.hidden = !opcion || utilizaRacks;
+        filaHidden.value = "";
 
-        if (!opcion || !utilizaRacks) {
+        grupoRack.hidden = !utilizaRacks;
+        grupoNivel.hidden = !utilizaRacks;
+        grupoPosicion.hidden = false;
+
+        avisoUbicacion.hidden = true;
+
+        if (!opcion) {
             return;
         }
 
-        // Recupera únicamente los racks de la bodega seleccionada.
-        racksOriginales.forEach(rack => {
+        const bodegaId = bodegaSelect.value;
 
-            if (rack.dataset.bodega === bodegaSelect.value) {
-                rackSelect.appendChild(rack.cloneNode(true));
-            }
+        // BODEGA CON RACKS
+        if (utilizaRacks) {
 
-        });
+            racksOriginales.forEach(rack => {
 
-        rackSelect.disabled = false;
+                if (rack.dataset.bodega === bodegaId) {
+                    rackSelect.appendChild(rack.cloneNode(true));
+                }
+
+            });
+
+            rackSelect.disabled = rackSelect.options.length <= 1;
+            rackSelect.required = rackSelect.options.length > 1;
+
+            return;
+        }
+
+        // BODEGA SIN RACKS
+        const posiciones = opcionesUbicacion(bodegaId, "");
+
+        if (posiciones.length > 0) {
+
+            cargarPosiciones(bodegaId, "", null);
+
+            avisoUbicacion.hidden = true;
+
+        } else {
+
+            grupoPosicion.hidden = true;
+
+            avisoUbicacion.hidden = false;
+        }
     }
 
-    // Actualiza los niveles correspondientes al rack seleccionado.
+
+    // ==========================================
+    // ACTUALIZAR RACK
+    // ==========================================
+
     function actualizarRack() {
 
-        resetSelect(nivelSelect, "Seleccionar nivel");
+        resetSelect(nivelSelect, "Seleccionar ROW");
         resetSelect(posicionSelect, "Seleccionar posición");
 
         nivelSelect.disabled = true;
+        nivelSelect.required = false;
+
         posicionSelect.disabled = true;
+        posicionSelect.required = false;
+
+        filaHidden.value = "";
 
         if (!rackSelect.value) {
             return;
@@ -91,48 +195,75 @@ document.addEventListener("DOMContentLoaded", () => {
 
         });
 
-        nivelSelect.disabled = false;
+        nivelSelect.disabled = nivelSelect.options.length <= 1;
+        nivelSelect.required = nivelSelect.options.length > 1;
     }
 
-    // Genera las posiciones disponibles según el nivel seleccionado.
+
+    // ==========================================
+    // ACTUALIZAR ROW
+    // ==========================================
+
     function actualizarNivel() {
+
+        const fila = nivelSelect.value;
+
+        filaHidden.value = fila;
 
         resetSelect(posicionSelect, "Seleccionar posición");
 
-        const opcion = nivelSelect.selectedOptions[0];
+        posicionSelect.disabled = true;
+        posicionSelect.required = false;
 
-        if (!opcion || !opcion.value) {
-            posicionSelect.disabled = true;
+        if (!fila) {
             return;
         }
 
-        const cantidad = Number(opcion.dataset.posiciones);
-
-        for (let i = 1; i <= cantidad; i++) {
-
-            const option = document.createElement("option");
-
-            option.value = i;
-            option.textContent = `Posición ${i}`;
-
-            posicionSelect.appendChild(option);
-        }
-
-        posicionSelect.disabled = false;
+        cargarPosiciones(
+            bodegaSelect.value,
+            rackSelect.value,
+            fila
+        );
     }
 
-    // Obtiene las opciones de productos disponibles.
+
+    // ==========================================
+    // ACTUALIZAR POSICIÓN
+    // ==========================================
+
+    function actualizarPosicion() {
+
+        const opcion = posicionSelect.selectedOptions[0];
+
+        if (!opcion || !opcion.value) {
+            return;
+        }
+
+        // En bodegas sin racks, la fila se obtiene
+        // automáticamente de la ubicación seleccionada.
+        if (!rackSelect.value || grupoRack.hidden) {
+            filaHidden.value = opcion.dataset.fila || "";
+        }
+    }
+
+
+    // ==========================================
+    // PRODUCTOS
+    // ==========================================
+
     function obtenerOpcionesProductos() {
 
-        const selectOriginal = document.querySelector(".product-select");
+        const selectOriginal =
+            document.querySelector(".product-select");
 
         return selectOriginal.innerHTML;
     }
 
-    // Agrega una fila para registrar otro producto o lote.
+
     function agregarProducto() {
 
         const fila = document.createElement("tr");
+
         fila.className = "product-row";
 
         fila.innerHTML = `
@@ -151,8 +282,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <td>
                 <input type="number"
                        min="0"
-                       step="any"
-                       placeholder="0"
+                       step="0.01"
+                       placeholder="0,00"
                        required>
             </td>
 
@@ -180,7 +311,11 @@ document.addEventListener("DOMContentLoaded", () => {
         actualizarIndices();
     }
 
-    // Actualiza los índices para que Spring reciba correctamente la lista.
+
+    // ==========================================
+    // ACTUALIZAR ÍNDICES DEL FORMULARIO
+    // ==========================================
+
     function actualizarIndices() {
 
         const filas = tablaProductos.querySelectorAll(".product-row");
@@ -204,7 +339,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Elimina una fila sin dejar índices discontinuos.
+
+    // ==========================================
+    // ELIMINAR PRODUCTO
+    // ==========================================
+
     window.eliminarFila = function (boton) {
 
         const filas = tablaProductos.querySelectorAll(".product-row");
@@ -219,19 +358,35 @@ document.addEventListener("DOMContentLoaded", () => {
         actualizarIndices();
     };
 
-    // Eventos de los selectores de ubicación.
+
+    // ==========================================
+    // EVENTOS
+    // ==========================================
+
     bodegaSelect.addEventListener("change", actualizarBodega);
+
     rackSelect.addEventListener("change", actualizarRack);
+
     nivelSelect.addEventListener("change", actualizarNivel);
 
-    // Evento para agregar productos.
+    posicionSelect.addEventListener("change", actualizarPosicion);
+
     btnAgregar.addEventListener("click", agregarProducto);
 
-    // Reorganiza los índices antes de enviar el formulario.
-    formConteo.addEventListener("submit", actualizarIndices);
+    formConteo.addEventListener("submit", () => {
 
-    // Estado inicial.
+        actualizarIndices();
+        actualizarPosicion();
+
+    });
+
+
+    // ==========================================
+    // ESTADO INICIAL
+    // ==========================================
+
     actualizarBodega();
+
     actualizarIndices();
 
 });
