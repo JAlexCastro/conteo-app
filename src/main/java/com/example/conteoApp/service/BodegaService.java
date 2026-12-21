@@ -171,6 +171,7 @@ public class BodegaService {
         return existente;
     }
 
+
     public void eliminarBodega(Long id) {
 
         Bodega bodega = obtenerBodega(id);
@@ -179,49 +180,62 @@ public class BodegaService {
             throw new IllegalArgumentException("La bodega no existe.");
         }
 
-        if (!bodega.getRacks().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "No puedes eliminar una bodega que contiene racks.");
+        // Eliminar todos los racks y sus ubicaciones asociadas.
+        if (bodega.getRacks() != null) {
+            bodega.getRacks().clear();
         }
 
-        if (!bodega.getUbicaciones().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "No puedes eliminar una bodega que contiene ubicaciones.");
+        // Eliminar ubicaciones directas de la bodega.
+        if (bodega.getUbicaciones() != null) {
+            bodega.getUbicaciones().clear();
         }
 
+        // Eliminar la bodega de la lista central.
         bodegas.remove(id);
     }
+
 
     // =================================
     // GESTION DE RACKS
     // =================================
+
 
     public Rack guardarRack(Long idBodega, Rack rack) {
 
         Bodega bodega = obtenerBodega(idBodega);
 
         if (bodega == null) {
-            throw new IllegalArgumentException("La bodega no existe.");
+            throw new IllegalArgumentException(
+                    "La bodega no existe."
+            );
         }
 
         if (!bodega.isUtilizaRacks()) {
             throw new IllegalArgumentException(
-                    "Esta bodega no utiliza racks.");
+                    "Esta bodega no utiliza racks."
+            );
         }
 
         validarRack(rack);
 
         String codigo = rack.getCodigo().trim();
 
+        // Validar código duplicado dentro de la bodega
         boolean duplicado = bodega.getRacks().stream()
                 .anyMatch(r ->
                         r.getCodigo().equalsIgnoreCase(codigo)
-                                && !Objects.equals(r.getId(), rack.getId()));
+                                && !Objects.equals(r.getId(), rack.getId())
+                );
 
         if (duplicado) {
             throw new IllegalArgumentException(
-                    "Ya existe un rack con esa numeración en esta bodega.");
+                    "Ya existe un rack con esa numeración en esta bodega."
+            );
         }
+
+        // =================================
+        // REGISTRAR NUEVO RACK
+        // =================================
 
         if (rack.getId() == null) {
 
@@ -232,25 +246,95 @@ public class BodegaService {
                 rack.setUbicaciones(new ArrayList<>());
             }
 
+            // Crear las ubicaciones correspondientes a cada ROW y posición
+            for (NivelRack nivel : rack.getNiveles()) {
+
+                String fila = nivel.getNumero().trim();
+                String posicion = nivel.getCantidadPosiciones().trim();
+
+                Ubicacion ubicacion = new Ubicacion(
+                        siguienteIdUbicacion++,
+                        fila,
+                        posicion
+                );
+
+                rack.getUbicaciones().add(ubicacion);
+            }
+
             bodega.getRacks().add(rack);
 
             return rack;
         }
 
+        // =================================
+        // ACTUALIZAR RACK EXISTENTE
+        // =================================
+
         Rack existente = obtenerRack(bodega, rack.getId());
 
         if (existente == null) {
-            throw new IllegalArgumentException("El rack no existe.");
+            throw new IllegalArgumentException(
+                    "El rack no existe."
+            );
         }
 
+        // Obtener ubicaciones anteriores
+        List<Ubicacion> ubicacionesAnteriores =
+                existente.getUbicaciones() != null
+                        ? existente.getUbicaciones()
+                        : new ArrayList<>();
+
+        // Construir nuevas ubicaciones según el formulario
+        List<Ubicacion> ubicacionesActualizadas = new ArrayList<>();
+
+        for (NivelRack nivel : rack.getNiveles()) {
+
+            String fila = nivel.getNumero().trim();
+            String posicion = nivel.getCantidadPosiciones().trim();
+
+            // Buscar si la combinación ya existía
+            Ubicacion ubicacionExistente = ubicacionesAnteriores.stream()
+                    .filter(u ->
+                            u.getFila() != null
+                                    && u.getPosicion() != null
+                                    && u.getFila().equalsIgnoreCase(fila)
+                                    && u.getPosicion().equalsIgnoreCase(posicion)
+                    )
+                    .findFirst()
+                    .orElse(null);
+
+            if (ubicacionExistente != null) {
+
+                // Mantener la ubicación y su ID
+                ubicacionesActualizadas.add(ubicacionExistente);
+
+            } else {
+
+                // Registrar nueva combinación
+                Ubicacion nuevaUbicacion = new Ubicacion(
+                        siguienteIdUbicacion++,
+                        fila,
+                        posicion
+                );
+
+                ubicacionesActualizadas.add(nuevaUbicacion);
+            }
+        }
+
+        // Actualizar información del rack
         existente.setCodigo(codigo);
+
         existente.setNiveles(
-                rack.getNiveles() != null
-                        ? rack.getNiveles()
-                        : new ArrayList<>());
+                new ArrayList<>(rack.getNiveles())
+        );
+
+        // Reemplazar las ubicaciones con las del formulario
+        // Las combinaciones eliminadas dejan de existir
+        existente.setUbicaciones(ubicacionesActualizadas);
 
         return existente;
     }
+
 
     public Rack obtenerRack(Bodega bodega, Long idRack) {
 
@@ -263,6 +347,7 @@ public class BodegaService {
                 .findFirst()
                 .orElse(null);
     }
+
 
     public void eliminarRack(Long idBodega, Long idRack) {
 
@@ -278,14 +363,20 @@ public class BodegaService {
             throw new IllegalArgumentException("El rack no existe.");
         }
 
-        if (rack.getUbicaciones() != null
-                && !rack.getUbicaciones().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "No puedes eliminar un rack que contiene ubicaciones.");
+        // Eliminar todas las ubicaciones del rack.
+        if (rack.getUbicaciones() != null) {
+            rack.getUbicaciones().clear();
         }
 
+        // Eliminar todas las ROW configuradas.
+        if (rack.getNiveles() != null) {
+            rack.getNiveles().clear();
+        }
+
+        // Eliminar el rack de la bodega.
         bodega.getRacks().remove(rack);
     }
+
 
     // =================================
     // UBICACIONES DIRECTAS DE BODEGA
