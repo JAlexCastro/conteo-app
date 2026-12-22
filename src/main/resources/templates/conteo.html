@@ -5,11 +5,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Conteo físico</title>
 
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="stylesheet" th:href="@{/css/conteo.css}">
+
+    <style>
+        .page-content {
+            padding: 24px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .page-heading,
+        .section-heading,
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 11px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            background: white;
+            box-sizing: border-box;
+        }
+
+        .product-row {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr 1fr 1fr 1.5fr 42px;
+            gap: 10px;
+            align-items: end;
+            padding: 15px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .btn-primary,
+        .btn-secondary,
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 7px;
+            text-decoration: none;
+            border: 0;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .muted {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .location-message {
+            padding: 12px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            margin-top: 14px;
+        }
+
+        .form-actions {
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media(max-width: 900px) {
+            .form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .product-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .product-row .remove-row {
+                grid-column: 2;
+                justify-self: end;
+            }
+        }
+
+        @media(max-width: 560px) {
+            .page-content {
+                padding: 14px;
+            }
+
+            .form-grid,
+            .product-row {
+                grid-template-columns: 1fr;
+            }
+
+            .product-row .remove-row {
+                grid-column: 1;
+            }
+
+            .section-card {
+                padding: 15px;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -26,15 +171,15 @@
 
         <main class="page-content">
 
-            <!-- ENCABEZADO -->
-            <div class="page-header">
-
+            <div class="page-heading">
                 <div>
                     <h1>Conteo físico</h1>
 
                     <p>
                         Inventario:
-                        <strong th:text="${inventario.nombre}"></strong>
+                        <strong th:text="${inventario.nombre}">
+                            Inventario
+                        </strong>
                     </p>
                 </div>
 
@@ -42,31 +187,27 @@
                    class="btn-secondary">
                     Volver al inventario
                 </a>
-
             </div>
 
+            <form method="post"
+                  th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
+                  id="conteoForm">
 
-            <form th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
-                  method="post"
-                  id="formConteo">
+                <!-- =========================================
+                     1. UBICACIÓN DEL CONTEO
+                ========================================== -->
 
-
-                <!-- ===================================== -->
-                <!-- 1. UBICACIÓN DEL CONTEO -->
-                <!-- ===================================== -->
-
-                <section class="content-card">
+                <section class="section-card">
 
                     <div class="section-heading">
+                        <div>
+                            <h2>1. Ubicación del conteo</h2>
 
-                        <h2>1. Ubicación del conteo</h2>
-
-                        <p>
-                            Selecciona dónde estás realizando el conteo.
-                        </p>
-
+                            <p class="muted">
+                                Selecciona dónde estás realizando el conteo.
+                            </p>
+                        </div>
                     </div>
-
 
                     <div class="form-grid">
 
@@ -79,151 +220,60 @@
                                     name="bodegaId"
                                     required>
 
-                                <option value="">
-                                    Seleccionar bodega
-                                </option>
+                                <option value="">Seleccionar bodega</option>
 
                                 <option th:each="bodega : ${bodegas}"
                                         th:value="${bodega.id}"
                                         th:text="${bodega.nombre}"
-                                        th:attr="data-utiliza-racks=${bodega.utilizaRacks}">
+                                        th:attr="data-racks=${bodega.utilizaRacks}">
                                 </option>
 
                             </select>
-
                         </div>
 
-
                         <!-- RACK -->
-                        <div class="form-group" id="grupoRack">
+                        <div class="form-group" id="rackGroup">
 
                             <label for="rackId">Rack</label>
 
-                            <select id="rackId"
-                                    name="rackId"
-                                    disabled>
+                            <select id="rackId" name="rackId">
 
-                                <option value="">
-                                    Seleccionar rack
-                                </option>
-
-                                <th:block th:each="bodega : ${bodegas}">
-
-                                    <option th:each="rack : ${bodega.racks}"
-                                            th:value="${rack.id}"
-                                            th:text="${rack.codigo}"
-                                            th:attr="data-bodega=${bodega.id}">
-                                    </option>
-
-                                </th:block>
+                                <option value="">Seleccionar rack</option>
 
                             </select>
-
                         </div>
 
-
                         <!-- ROW -->
-                        <div class="form-group" id="grupoNivel">
+                        <div class="form-group" id="nivelGroup">
 
                             <label for="nivel">ROW</label>
 
-                            <select id="nivel"
-                                    name="nivel"
-                                    disabled>
+                            <select id="nivel" name="nivel">
 
-                                <option value="">
-                                    Seleccionar ROW
-                                </option>
-
-                                <th:block th:each="bodega : ${bodegas}">
-
-                                    <th:block th:each="rack : ${bodega.racks}">
-
-                                        <option th:each="nivel : ${rack.niveles}"
-                                                th:value="${nivel.numero}"
-                                                th:text="${nivel.numero}"
-                                                th:attr="data-rack=${rack.id}">
-                                        </option>
-
-                                    </th:block>
-
-                                </th:block>
+                                <option value="">Seleccionar ROW</option>
 
                             </select>
-
                         </div>
 
-
                         <!-- POSICIÓN -->
-                        <div class="form-group" id="grupoPosicion">
+                        <div class="form-group" id="posicionGroup">
 
                             <label for="posicion">Posición</label>
 
-                            <select id="posicion"
-                                    name="posicion"
-                                    disabled>
+                            <select id="posicion" name="posicion">
 
-                                <option value="">
-                                    Seleccionar posición
-                                </option>
+                                <option value="">Seleccionar posición</option>
 
                             </select>
-
                         </div>
-
-
-                        <!--
-                            Campo interno.
-                            En racks se obtiene desde ROW.
-                            En bodegas sin racks se obtiene desde la ubicación.
-                        -->
-                        <input type="hidden"
-                               id="fila"
-                               name="fila">
 
                     </div>
 
+                    <!-- Se envía también fila al backend -->
+                    <input type="hidden" id="fila" name="fila">
 
-                    <!-- ===================================== -->
-                    <!-- UBICACIONES REGISTRADAS -->
-                    <!-- ===================================== -->
-
-                    <select id="ubicacionesRegistradas" hidden>
-
-                        <th:block th:each="bodega : ${bodegas}">
-
-
-                            <!-- UBICACIONES DIRECTAS DE BODEGA -->
-                            <option th:each="ubicacion : ${bodega.ubicaciones}"
-                                    th:value="${ubicacion.posicion}"
-                                    th:attr="data-bodega=${bodega.id},
-                                             data-rack='',
-                                             data-fila=${ubicacion.fila}"
-                                    th:text="${ubicacion.posicion}">
-                            </option>
-
-
-                            <!-- UBICACIONES DE LOS RACKS -->
-                            <th:block th:each="rack : ${bodega.racks}">
-
-                                <option th:each="ubicacion : ${rack.ubicaciones}"
-                                        th:value="${ubicacion.posicion}"
-                                        th:attr="data-bodega=${bodega.id},
-                                                 data-rack=${rack.id},
-                                                 data-fila=${ubicacion.fila}"
-                                        th:text="${ubicacion.posicion}">
-                                </option>
-
-                            </th:block>
-
-                        </th:block>
-
-                    </select>
-
-
-                    <!-- AVISO PARA BODEGAS SIN UBICACIONES -->
-                    <div id="ubicacionSimple"
-                         class="location-notice"
+                    <div class="location-message"
+                         id="locationMessage"
                          hidden>
 
                         Esta bodega no tiene ubicaciones configuradas.
@@ -231,160 +281,141 @@
 
                     </div>
 
+                    <!-- =====================================
+                         DATOS DE BODEGAS Y RACKS
+                    ====================================== -->
+
+                    <div hidden id="warehouseData">
+
+                        <div th:each="bodega : ${bodegas}"
+                             class="warehouse-data"
+                             th:attr="data-id=${bodega.id},
+                                      data-racks=${bodega.utilizaRacks}">
+
+                            <!-- RACKS -->
+                            <div th:each="rack : ${bodega.racks}"
+                                 class="rack-data"
+                                 th:attr="data-id=${rack.id},
+                                          data-code=${rack.codigo}">
+
+                                <!--
+                                    ROW y posición se obtienen
+                                    desde NivelRack.
+                                -->
+                                <span th:each="nivel : ${rack.niveles}"
+                                      class="level-data"
+                                      th:attr="data-number=${nivel.numero},
+                                               data-position=${nivel.cantidadPosiciones}">
+                                </span>
+
+                            </div>
+
+                            <!-- UBICACIONES DE BODEGAS SIN RACKS -->
+                            <span th:each="ubicacion : ${bodega.ubicaciones}"
+                                  class="warehouse-position-data"
+                                  th:attr="data-row=${ubicacion.fila},
+                                           data-position=${ubicacion.posicion}">
+                            </span>
+
+                        </div>
+
+                    </div>
+
                 </section>
 
 
+                <!-- =========================================
+                     2. PRODUCTOS ENCONTRADOS
+                ========================================== -->
 
-                <!-- ===================================== -->
                 <!-- 2. PRODUCTOS ENCONTRADOS -->
-                <!-- ===================================== -->
-
-                <section class="content-card">
+                <section class="form-section">
 
                     <div class="section-heading">
+                        <div>
+                            <h3>2. Productos encontrados</h3>
+                            <p>Agrega productos, lotes, cantidades físicas, fechas de vencimiento y observaciones.</p>
+                        </div>
+                    </div>
 
-                        <h2>2. Productos encontrados</h2>
+                    <div id="productosEncontrados">
 
-                        <p>
-                            Agrega los productos, lotes, cantidades físicas
-                            en kilogramos, fechas de vencimiento y observaciones.
-                        </p>
+                        <div class="producto-conteo-row">
+
+                            <!-- BUSCADOR DE PRODUCTOS -->
+                            <div class="form-group producto-autocomplete">
+                                <label>Producto</label>
+
+                                <input type="text"
+                                       class="producto-buscador"
+                                       placeholder="Buscar por código o nombre..."
+                                       autocomplete="off"
+                                       required>
+
+                                <input type="hidden"
+                                       name="detalles[0].stockItemId"
+                                       class="stock-item-id">
+
+                                <div class="producto-sugerencias"></div>
+                            </div>
+
+                            <!-- LOTE OPCIONAL -->
+                            <div class="form-group">
+                                <label>Lote</label>
+                                <input type="text"
+                                       name="detalles[0].lote"
+                                       placeholder="Ingresar lote"
+                                       maxlength="100">
+                            </div>
+
+                            <!-- CANTIDAD FÍSICA -->
+                            <div class="form-group">
+                                <label>Cantidad física</label>
+                                <input type="number"
+                                       name="detalles[0].cantidadFisica"
+                                       placeholder="0.000"
+                                       min="0"
+                                       step="0.001"
+                                       required>
+                            </div>
+
+                            <!-- FECHA OPCIONAL -->
+                            <div class="form-group">
+                                <label>Fecha de vencimiento</label>
+                                <input type="date"
+                                       name="detalles[0].fechaVencimiento">
+                            </div>
+
+                            <!-- OBSERVACIONES -->
+                            <div class="form-group">
+                                <label>Observaciones</label>
+                                <input type="text"
+                                       name="detalles[0].observaciones"
+                                       placeholder="Observaciones"
+                                       maxlength="500">
+                            </div>
+
+                            <button type="button"
+                                    class="btn-remove-producto"
+                                    onclick="eliminarProductoConteo(this)">
+                                ×
+                            </button>
+
+                        </div>
 
                     </div>
 
-
-                    <div class="table-responsive">
-
-                        <table class="count-table">
-
-                            <thead>
-
-                            <tr>
-                                <th>Producto</th>
-                                <th>Lote</th>
-                                <th>Cantidad física (kg)</th>
-                                <th>Fecha de vencimiento</th>
-                                <th>Observaciones</th>
-                                <th></th>
-                            </tr>
-
-                            </thead>
-
-
-                            <tbody id="productosConteo">
-
-
-                            <!-- PRIMER PRODUCTO -->
-                            <tr class="product-row">
-
-
-                                <!-- PRODUCTO -->
-                                <td>
-
-                                    <select name="detalles[0].codigoProducto"
-                                            class="product-select"
-                                            required>
-
-                                        <option value="">
-                                            Seleccionar producto
-                                        </option>
-
-                                        <option th:each="producto : ${productos}"
-                                                th:value="${producto.codigo}"
-                                                th:text="${producto.codigo + ' - ' + producto.nombre}">
-                                        </option>
-
-                                    </select>
-
-                                </td>
-
-
-                                <!-- LOTE -->
-                                <td>
-
-                                    <input type="text"
-                                           name="detalles[0].lote"
-                                           placeholder="Código de lote"
-                                           required>
-
-                                </td>
-
-
-                                <!-- CANTIDAD FÍSICA EN KG -->
-                                <td>
-
-                                    <input type="number"
-                                           name="detalles[0].cantidadFisica"
-                                           min="0"
-                                           step="0.01"
-                                           placeholder="0,00"
-                                           required>
-
-                                </td>
-
-
-                                <!-- FECHA DE VENCIMIENTO -->
-                                <td>
-
-                                    <input type="date"
-                                           name="detalles[0].fechaVencimiento">
-
-                                </td>
-
-
-                                <!-- OBSERVACIONES -->
-                                <td>
-
-                                    <textarea name="detalles[0].observaciones"
-                                              rows="1"
-                                              placeholder="Ej: Sacos dañados"></textarea>
-
-                                </td>
-
-
-                                <!-- ELIMINAR PRODUCTO -->
-                                <td>
-
-                                    <button type="button"
-                                            class="btn-remove"
-                                            onclick="eliminarFila(this)"
-                                            title="Eliminar producto">
-
-                                        ×
-
-                                    </button>
-
-                                </td>
-
-                            </tr>
-
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-
-                    <!-- AGREGAR PRODUCTO -->
                     <button type="button"
-                            class="btn-secondary"
-                            id="btnAgregarProducto">
-
+                            class="btn btn-light"
+                            onclick="agregarProductoConteo()">
                         + Agregar producto
-
                     </button>
 
                 </section>
 
 
-
-                <!-- ===================================== -->
-                <!-- 3. ACCIONES -->
-                <!-- ===================================== -->
-
+                <!-- ACCIONES -->
                 <div class="form-actions">
-
 
                     <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
                        class="btn-secondary">
@@ -393,14 +424,11 @@
 
                     </a>
 
-
-                    <button type="submit"
-                            class="btn-primary">
+                    <button type="submit" class="btn-primary">
 
                         Guardar conteo
 
                     </button>
-
 
                 </div>
 
@@ -409,14 +437,674 @@
         </main>
 
     </div>
-
 </div>
 
 
-<!-- JAVASCRIPT -->
-<script th:src="@{/js/app.js}"></script>
-<script th:src="@{/js/conteo.js}"></script>
+<!-- =============================================
+     JAVASCRIPT
+============================================== -->
 
+<script>
+
+    // ---------------------------------------------
+    // ELEMENTOS
+    // ---------------------------------------------
+
+    const productRows = document.getElementById("productRows");
+    const addProductButton = document.getElementById("addProduct");
+
+    const bodegaSelect = document.getElementById("bodegaId");
+    const rackSelect = document.getElementById("rackId");
+    const nivelSelect = document.getElementById("nivel");
+    const posicionSelect = document.getElementById("posicion");
+
+    const filaInput = document.getElementById("fila");
+
+    const rackGroup = document.getElementById("rackGroup");
+    const nivelGroup = document.getElementById("nivelGroup");
+    const posicionGroup = document.getElementById("posicionGroup");
+
+    const locationMessage = document.getElementById("locationMessage");
+    const warehouseData = document.getElementById("warehouseData");
+
+
+    // ---------------------------------------------
+    // FUNCIONES GENERALES
+    // ---------------------------------------------
+
+    function resetSelect(select, label) {
+
+        select.innerHTML = "";
+
+        const option = document.createElement("option");
+
+        option.value = "";
+        option.textContent = label;
+
+        select.appendChild(option);
+    }
+
+
+    function addOption(select, value, label) {
+
+        const option = document.createElement("option");
+
+        option.value = value;
+        option.textContent = label;
+
+        select.appendChild(option);
+    }
+
+
+    function getBodegaData() {
+
+        const id = bodegaSelect.value;
+
+        return [...warehouseData.querySelectorAll(".warehouse-data")]
+            .find(item => item.dataset.id === id) || null;
+    }
+
+
+    function getRackData() {
+
+        const bodega = getBodegaData();
+
+        if (!bodega) return null;
+
+        return [...bodega.querySelectorAll(".rack-data")]
+            .find(item => item.dataset.id === rackSelect.value) || null;
+    }
+
+
+    // ---------------------------------------------
+    // CAMBIO DE BODEGA
+    // ---------------------------------------------
+
+    function updateLocationFields() {
+
+        const bodega = getBodegaData();
+
+        resetSelect(rackSelect, "Seleccionar rack");
+        resetSelect(nivelSelect, "Seleccionar ROW");
+        resetSelect(posicionSelect, "Seleccionar posición");
+
+        filaInput.value = "";
+
+        if (!bodega) {
+
+            rackGroup.hidden = true;
+            nivelGroup.hidden = true;
+            posicionGroup.hidden = true;
+            locationMessage.hidden = true;
+
+            return;
+        }
+
+        const utilizaRacks = bodega.dataset.racks === "true";
+
+        locationMessage.hidden = true;
+
+        rackGroup.hidden = !utilizaRacks;
+        nivelGroup.hidden = false;
+        posicionGroup.hidden = false;
+
+        if (utilizaRacks) {
+
+            const racks = bodega.querySelectorAll(".rack-data");
+
+            racks.forEach(rack => {
+
+                const codigo = rack.dataset.code || rack.dataset.id;
+
+                addOption(
+                    rackSelect,
+                    rack.dataset.id,
+                    codigo
+                );
+
+            });
+
+            return;
+        }
+
+        // BODEGA SIN RACKS
+
+        rackGroup.hidden = true;
+
+        const ubicaciones = [
+            ...bodega.querySelectorAll(".warehouse-position-data")
+        ];
+
+        if (ubicaciones.length === 0) {
+
+            nivelGroup.hidden = true;
+            posicionGroup.hidden = true;
+
+            locationMessage.hidden = false;
+
+            return;
+        }
+
+        const filas = [...new Set(
+            ubicaciones.map(item => item.dataset.row)
+        )];
+
+        filas.forEach(fila => {
+
+            addOption(nivelSelect, fila, fila);
+
+        });
+
+        // Para bodegas sin racks, ROW representa la fila.
+    }
+
+
+    // ---------------------------------------------
+    // CAMBIO DE RACK
+    // ---------------------------------------------
+
+    function updateRackFields() {
+
+        const rack = getRackData();
+
+        resetSelect(nivelSelect, "Seleccionar ROW");
+        resetSelect(posicionSelect, "Seleccionar posición");
+
+        filaInput.value = "";
+
+        if (!rack) return;
+
+        const niveles = rack.querySelectorAll(".level-data");
+
+        niveles.forEach(nivel => {
+
+            addOption(
+                nivelSelect,
+                nivel.dataset.number,
+                nivel.dataset.number
+            );
+
+        });
+
+    }
+
+
+    // ---------------------------------------------
+    // CAMBIO DE ROW
+    // ---------------------------------------------
+
+    function updatePositions() {
+
+        resetSelect(posicionSelect, "Seleccionar posición");
+
+        const bodega = getBodegaData();
+
+        if (!bodega) return;
+
+        const utilizaRacks = bodega.dataset.racks === "true";
+
+        const filaSeleccionada = nivelSelect.value;
+
+        if (!filaSeleccionada) {
+
+            filaInput.value = "";
+            return;
+
+        }
+
+        // BODEGA CON RACKS
+        if (utilizaRacks) {
+
+            const rack = getRackData();
+
+            if (!rack) return;
+
+            const nivel = [
+                ...rack.querySelectorAll(".level-data")
+            ].find(item => item.dataset.number === filaSeleccionada);
+
+            if (!nivel) return;
+
+            const posicion = nivel.dataset.position;
+
+            if (posicion) {
+
+                addOption(
+                    posicionSelect,
+                    posicion,
+                    posicion
+                );
+
+            }
+
+            // El backend recibe nivel y fila.
+            filaInput.value = filaSeleccionada;
+
+            return;
+        }
+
+        // BODEGA SIN RACKS
+        const ubicaciones = [
+            ...bodega.querySelectorAll(".warehouse-position-data")
+        ].filter(item => item.dataset.row === filaSeleccionada);
+
+        const posiciones = [...new Set(
+            ubicaciones.map(item => item.dataset.position)
+        )];
+
+        posiciones.forEach(posicion => {
+
+            addOption(
+                posicionSelect,
+                posicion,
+                posicion
+            );
+
+        });
+
+        // El backend recibe fila.
+        filaInput.value = filaSeleccionada;
+
+    }
+
+
+    // ---------------------------------------------
+    // EVENTOS DE UBICACIÓN
+    // ---------------------------------------------
+
+    bodegaSelect.addEventListener("change", updateLocationFields);
+
+    rackSelect.addEventListener("change", updateRackFields);
+
+    nivelSelect.addEventListener("change", updatePositions);
+
+
+    // ---------------------------------------------
+    // PRODUCTOS
+    // ---------------------------------------------
+
+    function updateProductRow(row) {
+
+        const select = row.querySelector(".product-select");
+
+        const loteInput = row.querySelector(".lote-input");
+
+        const selectedOption = select.selectedOptions[0];
+
+        if (!selectedOption || !selectedOption.value) {
+
+            loteInput.value = "";
+            return;
+
+        }
+
+        // Se propone el lote original, pero se permite editarlo.
+        loteInput.value = selectedOption.dataset.lote || "";
+
+    }
+
+
+    // ---------------------------------------------
+    // REINDEXAR PRODUCTOS
+    // ---------------------------------------------
+
+    function reindexRows() {
+
+        [...productRows.children].forEach((row, index) => {
+
+            row.querySelector(".product-select").name =
+                `detalles[${index}].stockItemId`;
+
+            row.querySelector(".lote-input").name =
+                `detalles[${index}].lote`;
+
+            row.querySelector('[name$=".cantidadFisica"]').name =
+                `detalles[${index}].cantidadFisica`;
+
+            row.querySelector('[name$=".fechaVencimiento"]').name =
+                `detalles[${index}].fechaVencimiento`;
+
+            row.querySelector('[name$=".observaciones"]').name =
+                `detalles[${index}].observaciones`;
+
+        });
+
+    }
+
+
+    // ---------------------------------------------
+    // AGREGAR PRODUCTO
+    // ---------------------------------------------
+
+    function createProductRow() {
+
+        const original = productRows.firstElementChild;
+
+        const row = original.cloneNode(true);
+
+        row.querySelector(".product-select").value = "";
+
+        row.querySelectorAll("input").forEach(input => {
+
+            input.value = "";
+
+        });
+
+        productRows.appendChild(row);
+
+        reindexRows();
+
+    }
+
+
+    addProductButton.addEventListener("click", createProductRow);
+
+
+    // ---------------------------------------------
+    // EVENTOS DE PRODUCTOS
+    // ---------------------------------------------
+
+    productRows.addEventListener("change", event => {
+
+        if (!event.target.classList.contains("product-select")) {
+            return;
+        }
+
+        const row = event.target.closest(".product-row");
+
+        const selected = event.target.value;
+
+        if (selected) {
+
+            const duplicates = [
+                ...productRows.querySelectorAll(".product-select")
+            ].filter(select => select.value === selected);
+
+            if (duplicates.length > 1) {
+
+                alert("Este registro de Stock Actual ya fue agregado.");
+
+                event.target.value = "";
+
+                updateProductRow(row);
+
+                return;
+
+            }
+
+        }
+
+        updateProductRow(row);
+
+    });
+
+
+    // ---------------------------------------------
+    // ELIMINAR PRODUCTO
+    // ---------------------------------------------
+
+    productRows.addEventListener("click", event => {
+
+        if (!event.target.classList.contains("remove-row")) {
+            return;
+        }
+
+        if (productRows.children.length === 1) {
+
+            alert("Debe existir al menos un producto.");
+
+            return;
+
+        }
+
+        event.target.closest(".product-row").remove();
+
+        reindexRows();
+
+    });
+
+
+    // ---------------------------------------------
+    // VALIDACIÓN ANTES DE ENVIAR
+    // ---------------------------------------------
+
+    document.getElementById("conteoForm").addEventListener("submit", event => {
+
+        const bodega = getBodegaData();
+
+        if (!bodega) {
+
+            alert("Debe seleccionar una bodega.");
+
+            event.preventDefault();
+
+            return;
+
+        }
+
+        const utilizaRacks = bodega.dataset.racks === "true";
+
+        if (utilizaRacks) {
+
+            if (!rackSelect.value || !nivelSelect.value || !posicionSelect.value) {
+
+                alert("Debe seleccionar Rack, ROW y Posición.");
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+        } else {
+
+            const tieneUbicaciones =
+                bodega.querySelectorAll(".warehouse-position-data").length > 0;
+
+            if (tieneUbicaciones &&
+                (!nivelSelect.value || !posicionSelect.value)) {
+
+                alert("Debe seleccionar la fila y posición.");
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+        }
+
+        const filas = [...productRows.querySelectorAll(".product-row")];
+
+        const productosValidos = filas.every(row => {
+
+            const producto = row.querySelector(".product-select").value;
+
+            const lote = row.querySelector(".lote-input").value.trim();
+
+            const cantidad = row.querySelector('[name$=".cantidadFisica"]').value;
+
+            return producto && lote && cantidad !== "";
+
+        });
+
+        if (!productosValidos) {
+
+            alert("Completa el producto, lote y cantidad física de cada fila.");
+
+            event.preventDefault();
+
+        }
+
+    });
+
+
+    // ---------------------------------------------
+    // INICIALIZACIÓN
+    // ---------------------------------------------
+
+    updateLocationFields();
+
+    reindexRows();
+
+</script>
+
+<script th:inline="javascript">
+
+    const productosDisponibles = /*[[${productos}]]*/ [];
+
+    let indiceProducto = 1;
+
+    function configurarBuscador(fila) {
+
+        const input = fila.querySelector(".producto-buscador");
+        const hidden = fila.querySelector(".stock-item-id");
+        const sugerencias = fila.querySelector(".producto-sugerencias");
+
+        input.addEventListener("input", function () {
+
+            const texto = this.value.trim().toLowerCase();
+
+            hidden.value = "";
+            sugerencias.innerHTML = "";
+
+            if (texto.length === 0) {
+                return;
+            }
+
+            const coincidencias = productosDisponibles.filter(p =>
+                String(p.codigo || "").toLowerCase().includes(texto) ||
+                String(p.nombre || "").toLowerCase().includes(texto)
+            );
+
+            coincidencias.slice(0, 10).forEach(producto => {
+
+                const opcion = document.createElement("button");
+
+                opcion.type = "button";
+                opcion.className = "producto-sugerencia";
+
+                opcion.textContent =
+                    producto.codigo + " - " + producto.nombre;
+
+                opcion.addEventListener("click", function () {
+
+                    input.value =
+                        producto.codigo + " - " + producto.nombre;
+
+                    hidden.value = producto.stockItemId;
+
+                    sugerencias.innerHTML = "";
+                });
+
+                sugerencias.appendChild(opcion);
+            });
+
+            if (coincidencias.length === 0) {
+                sugerencias.innerHTML =
+                    "<div class='sin-resultados'>No se encontraron productos</div>";
+            }
+        });
+
+        input.addEventListener("blur", function () {
+            setTimeout(() => {
+                sugerencias.innerHTML = "";
+            }, 200);
+        });
+    }
+
+    function agregarProductoConteo() {
+
+        const contenedor = document.getElementById("productosEncontrados");
+
+        const fila = document.createElement("div");
+
+        fila.className = "producto-conteo-row";
+
+        fila.innerHTML = `
+        <div class="form-group producto-autocomplete">
+            <label>Producto</label>
+
+            <input type="text"
+                   class="producto-buscador"
+                   placeholder="Buscar por código o nombre..."
+                   autocomplete="off"
+                   required>
+
+            <input type="hidden"
+                   name="detalles[${indiceProducto}].stockItemId"
+                   class="stock-item-id">
+
+            <div class="producto-sugerencias"></div>
+        </div>
+
+        <div class="form-group">
+            <label>Lote</label>
+            <input type="text"
+                   name="detalles[${indiceProducto}].lote"
+                   placeholder="Ingresar lote"
+                   maxlength="100">
+        </div>
+
+        <div class="form-group">
+            <label>Cantidad física</label>
+            <input type="number"
+                   name="detalles[${indiceProducto}].cantidadFisica"
+                   placeholder="0.000"
+                   min="0"
+                   step="0.001"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Fecha de vencimiento</label>
+            <input type="date"
+                   name="detalles[${indiceProducto}].fechaVencimiento">
+        </div>
+
+        <div class="form-group">
+            <label>Observaciones</label>
+            <input type="text"
+                   name="detalles[${indiceProducto}].observaciones"
+                   placeholder="Observaciones"
+                   maxlength="500">
+        </div>
+
+        <button type="button"
+                class="btn-remove-producto"
+                onclick="eliminarProductoConteo(this)">
+            ×
+        </button>
+    `;
+
+        contenedor.appendChild(fila);
+
+        configurarBuscador(fila);
+
+        indiceProducto++;
+    }
+
+    function eliminarProductoConteo(boton) {
+
+        const filas = document.querySelectorAll(".producto-conteo-row");
+
+        if (filas.length <= 1) {
+            alert("Debe existir al menos un producto.");
+            return;
+        }
+
+        boton.closest(".producto-conteo-row").remove();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        document.querySelectorAll(".producto-conteo-row").forEach(fila => {
+            configurarBuscador(fila);
+        });
+
+    });
+
+</script>
 
 </body>
 </html>

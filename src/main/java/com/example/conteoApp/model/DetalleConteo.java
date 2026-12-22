@@ -1,10 +1,12 @@
-
 package com.example.conteoApp.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class DetalleConteo {
+
+    // Identificador de la fila original del Stock Actual
+    private Long stockItemId;
 
     private String codigoProducto;
     private String nombreProducto;
@@ -35,6 +37,14 @@ public class DetalleConteo {
         this.cantidadFisica = cantidadFisica;
         this.fechaVencimiento = fechaVencimiento;
         this.observaciones = observaciones;
+    }
+
+    public Long getStockItemId() {
+        return stockItemId;
+    }
+
+    public void setStockItemId(Long stockItemId) {
+        this.stockItemId = stockItemId;
     }
 
     public String getCodigoProducto() {

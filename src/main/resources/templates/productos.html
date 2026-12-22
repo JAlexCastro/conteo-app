@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
@@ -28,7 +27,6 @@
 
             <!-- ENCABEZADO -->
             <div class="stock-heading">
-
                 <div>
                     <h2>Gestión de Productos</h2>
                     <p>Registra, consulta y administra los productos del stock.</p>
@@ -38,7 +36,6 @@
                     <strong th:text="${productos.size()}">0</strong>
                     productos
                 </span>
-
             </div>
 
             <!-- MENSAJES -->
@@ -65,14 +62,12 @@
 
                 <div class="toolbar-actions">
 
-                    <!-- NUEVO PRODUCTO -->
                     <button type="button"
                             class="btn btn-primary"
                             id="btnNuevoProducto">
                         + Nuevo producto
                     </button>
 
-                    <!-- IMPORTAR EXCEL -->
                     <form th:action="@{/productos/importar}"
                           method="post"
                           enctype="multipart/form-data"
@@ -90,17 +85,14 @@
                                 id="btnImportarExcel">
                             Importar Excel
                         </button>
-
                     </form>
 
-                    <!-- EXPORTAR EXCEL -->
                     <a th:href="@{/productos/exportar}"
                        class="btn btn-light">
                         Exportar Excel
                     </a>
 
                 </div>
-
             </section>
 
             <!-- FORMULARIO DE PRODUCTO -->
@@ -110,7 +102,6 @@
                      hidden>
 
                 <div class="form-header">
-
                     <h3 id="tituloFormulario"
                         th:text="${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)
                             ? 'Editar producto'
@@ -123,7 +114,6 @@
                             id="btnCancelarProducto">
                         Cancelar
                     </button>
-
                 </div>
 
                 <form th:action="@{/productos/guardar}"
@@ -131,17 +121,14 @@
                       method="post"
                       id="formGuardarProducto">
 
-                    <!-- CÓDIGO ORIGINAL -->
                     <input type="hidden"
                            name="codigoOriginal"
                            th:value="${codigoOriginal}">
 
                     <div class="form-grid">
 
-                        <!-- CÓDIGO -->
                         <div class="form-group">
                             <label for="codigo">Código *</label>
-
                             <input type="text"
                                    id="codigo"
                                    th:field="*{codigo}"
@@ -150,10 +137,8 @@
                                    required>
                         </div>
 
-                        <!-- DESCRIPCIÓN -->
                         <div class="form-group">
                             <label for="nombre">Descripción *</label>
-
                             <input type="text"
                                    id="nombre"
                                    th:field="*{nombre}"
@@ -162,10 +147,8 @@
                                    required>
                         </div>
 
-                        <!-- FORMATO -->
                         <div class="form-group">
                             <label for="formato">Formato *</label>
-
                             <select id="formato"
                                     th:field="*{formato}"
                                     required>
@@ -176,14 +159,11 @@
                                         th:value="${formato}"
                                         th:text="${formato}">
                                 </option>
-
                             </select>
                         </div>
 
-                        <!-- STOCK -->
                         <div class="form-group">
                             <label for="cantidad">Stock actual *</label>
-
                             <input type="number"
                                    id="cantidad"
                                    th:field="*{cantidad}"
@@ -195,9 +175,7 @@
 
                     </div>
 
-                    <!-- ACCIONES DEL FORMULARIO -->
                     <div class="form-actions">
-
                         <button type="submit"
                                 class="btn btn-primary"
                                 id="btnGuardarProducto">
@@ -209,11 +187,9 @@
                                 id="btnCancelarFormulario">
                             Cancelar
                         </button>
-
                     </div>
 
                 </form>
-
             </section>
 
             <!-- LISTADO DE PRODUCTOS -->
@@ -246,12 +222,10 @@
                        class="btn btn-light">
                         Limpiar
                     </a>
-
                 </form>
 
                 <!-- TABLA -->
                 <div class="table-scroll">
-
                     <table class="stock-table">
 
                         <thead>
@@ -290,13 +264,11 @@
 
                             <td class="row-actions">
 
-                                <!-- EDITAR -->
                                 <a th:href="@{/productos(editar=${p.codigo},q=${busqueda})}"
                                    class="action-edit">
                                     Editar
                                 </a>
 
-                                <!-- ELIMINAR -->
                                 <form th:action="@{/productos/eliminar/{codigo}(codigo=${p.codigo})}"
                                       method="post"
                                       onsubmit="return confirmarEliminacion()">
@@ -305,45 +277,32 @@
                                             class="action-delete">
                                         Eliminar
                                     </button>
-
                                 </form>
 
                             </td>
-
                         </tr>
 
-                        <!-- SIN RESULTADOS -->
                         <tr th:if="${#lists.isEmpty(productos)}">
-
                             <td colspan="5" class="empty-row">
                                 No se encontraron productos.
                             </td>
-
                         </tr>
 
                         </tbody>
-
                     </table>
-
                 </div>
 
                 <!-- PIE -->
                 <div class="table-bottom">
-
                     Mostrando
-
                     <strong th:text="${productos.size()}">0</strong>
-
                     productos
-
                 </div>
 
             </section>
 
         </main>
-
     </div>
-
 </div>
 
 <script th:src="@{/js/app.js}"></script>

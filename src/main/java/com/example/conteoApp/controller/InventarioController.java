@@ -4,7 +4,6 @@ package com.example.conteoApp.controller;
 import com.example.conteoApp.model.*;
 import com.example.conteoApp.service.BodegaService;
 import com.example.conteoApp.service.InventarioService;
-import com.example.conteoApp.service.ProductoService;
 import com.example.conteoApp.service.ResumenBodegaService;
 
 import org.springframework.stereotype.Controller;
@@ -20,22 +19,18 @@ public class InventarioController {
 
     private final InventarioService inventarioService;
     private final BodegaService bodegaService;
-    private final ProductoService productoService;
     private final ResumenBodegaService resumenBodegaService;
 
     public InventarioController(
             InventarioService inventarioService,
             BodegaService bodegaService,
-            ProductoService productoService,
             ResumenBodegaService resumenBodegaService) {
 
         this.inventarioService = inventarioService;
         this.bodegaService = bodegaService;
-        this.productoService = productoService;
         this.resumenBodegaService = resumenBodegaService;
     }
 
-    // Lista todos los inventarios registrados.
     @GetMapping
     public String listar(Model model) {
 
@@ -47,7 +42,6 @@ public class InventarioController {
         return "inventarios";
     }
 
-    // Muestra el formulario para crear un inventario.
     @GetMapping("/nuevo")
     public String mostrarFormularioCrear(Model model) {
 
@@ -56,7 +50,6 @@ public class InventarioController {
         return "inventario-form";
     }
 
-    // Crea un inventario y guarda una fotografía del stock inicial.
     @PostMapping("/crear")
     public String crear(@RequestParam String nombre) {
 
@@ -65,7 +58,6 @@ public class InventarioController {
         return "redirect:/inventarios";
     }
 
-    // Muestra el detalle general de un inventario.
     @GetMapping("/{id}")
     public String detalle(
             @PathVariable Long id,
@@ -83,23 +75,20 @@ public class InventarioController {
                         ));
 
         model.addAttribute("inventario", inventario);
-
         model.addAttribute(
                 "avance",
                 inventarioService.calcularAvance(id)
         );
-
         model.addAttribute(
                 "bodegas",
                 bodegaService.listarBodegas()
         );
-
         model.addAttribute("nombresBodegas", nombresBodegas);
 
         return "inventario-detalle";
     }
 
-    // Abre el formulario para realizar un conteo físico.
+    // FORMULARIO DE CONTEO FÍSICO
     @GetMapping("/{id}/conteo")
     public String mostrarFormularioConteo(
             @PathVariable Long id,
@@ -113,13 +102,21 @@ public class InventarioController {
         }
 
         model.addAttribute("inventario", inventario);
-        model.addAttribute("bodegas", bodegaService.listarBodegas());
-        model.addAttribute("productos", productoService.listar());
+        model.addAttribute(
+                "bodegas",
+                bodegaService.listarBodegas()
+        );
+
+        // IMPORTANTE: usar la fotografía del inventario,
+        // no el catálogo general de productos.
+        model.addAttribute(
+                "productos",
+                inventario.getStockInicial()
+        );
 
         return "conteo";
     }
 
-    // Recibe y guarda los productos contados en una ubicación.
     @PostMapping("/{id}/conteos")
     public String registrarConteo(
             @PathVariable Long id,
@@ -130,7 +127,6 @@ public class InventarioController {
         return "redirect:/inventarios/" + id;
     }
 
-    // Cierra el inventario para impedir nuevos conteos.
     @PostMapping("/{id}/cerrar")
     public String cerrar(@PathVariable Long id) {
 
@@ -139,7 +135,6 @@ public class InventarioController {
         return "redirect:/inventarios/" + id;
     }
 
-    // Elimina un inventario que todavía está en ejecución.
     @PostMapping("/{id}/eliminar")
     public String eliminar(@PathVariable Long id) {
 
@@ -148,7 +143,6 @@ public class InventarioController {
         return "redirect:/inventarios";
     }
 
-    // Muestra el detalle de los productos de un registro de conteo.
     @GetMapping("/{id}/conteos/{registroId}/detalle")
     public String detalleConteo(
             @PathVariable Long id,
@@ -185,6 +179,4 @@ public class InventarioController {
 
         return "conteo-registro-detalle";
     }
-
-
 }

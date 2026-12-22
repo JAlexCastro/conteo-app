@@ -1,58 +1,68 @@
-
 package com.example.conteoApp.model;
 
 import java.math.BigDecimal;
 
-/**
- * Representa una copia de los datos principales de un producto
- * al momento de iniciar un inventario.
- *
- * Permite conservar el stock inicial aunque posteriormente
- * se modifique el producto original.
- */
 public class ProductoSnapshot {
 
+    private Long stockItemId;
     private String codigo;
     private String nombre;
     private Formato formato;
     private BigDecimal cantidadInicial;
 
-    /**
-     * Constructor para crear una copia del producto.
-     */
-    public ProductoSnapshot(String codigo, String nombre,
-                            Formato formato, BigDecimal cantidadInicial) {
+    private String bodega;
+    private String lote;
+    private String ubicacion;
+
+    public ProductoSnapshot(
+            Long stockItemId,
+            String codigo,
+            String nombre,
+            Formato formato,
+            BigDecimal cantidadInicial,
+            String bodega,
+            String lote,
+            String ubicacion) {
+
+        this.stockItemId = stockItemId;
         this.codigo = codigo;
         this.nombre = nombre;
         this.formato = formato;
         this.cantidadInicial = cantidadInicial;
+        this.bodega = bodega;
+        this.lote = lote;
+        this.ubicacion = ubicacion;
     }
 
-    /**
-     * Obtiene el código del producto.
-     */
+    public Long getStockItemId() {
+        return stockItemId;
+    }
+
     public String getCodigo() {
         return codigo;
     }
 
-    /**
-     * Obtiene el nombre del producto.
-     */
     public String getNombre() {
         return nombre;
     }
 
-    /**
-     * Obtiene el formato del producto.
-     */
     public Formato getFormato() {
         return formato;
     }
 
-    /**
-     * Obtiene la cantidad inicial registrada al comenzar el inventario.
-     */
     public BigDecimal getCantidadInicial() {
         return cantidadInicial;
+    }
+
+    public String getBodega() {
+        return bodega;
+    }
+
+    public String getLote() {
+        return lote;
+    }
+
+    public String getUbicacion() {
+        return ubicacion;
     }
 }

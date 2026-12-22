@@ -1,15 +1,14 @@
-
 package com.example.conteoApp.service;
 
 import com.example.conteoApp.model.Bodega;
 import com.example.conteoApp.model.DetalleConteo;
+import com.example.conteoApp.model.EstadoInventario;
 import com.example.conteoApp.model.Inventario;
-import com.example.conteoApp.model.Producto;
 import com.example.conteoApp.model.ProductoSnapshot;
 import com.example.conteoApp.model.Rack;
 import com.example.conteoApp.model.RegistroConteo;
+import com.example.conteoApp.model.StockItem;
 import com.example.conteoApp.model.Ubicacion;
-import com.example.conteoApp.model.EstadoInventario;
 
 import org.springframework.stereotype.Service;
 
@@ -24,24 +23,26 @@ import java.util.Objects;
 @Service
 public class InventarioService {
 
-    private final Map<Long, Inventario> inventarios = new LinkedHashMap<>();
+    private final Map<Long, Inventario> inventarios =
+            new LinkedHashMap<>();
 
     private Long siguienteId = 1L;
     private Long siguienteIdRegistro = 1L;
 
-    private final ProductoService productoService;
+    private final StockService stockService;
     private final BodegaService bodegaService;
 
     public InventarioService(
-            ProductoService productoService,
+            StockService stockService,
             BodegaService bodegaService) {
 
-        this.productoService = productoService;
+        this.stockService = stockService;
         this.bodegaService = bodegaService;
     }
 
     /**
-     * Crea un inventario y genera una copia del stock actual.
+     * Crea un inventario utilizando una fotografía del Stock Actual.
+     * Cada registro de stock se conserva como una línea independiente.
      */
     public Inventario crearInventario(String nombre) {
 
@@ -53,13 +54,17 @@ public class InventarioService {
 
         List<ProductoSnapshot> stockInicial = new ArrayList<>();
 
-        for (Producto producto : productoService.listar()) {
+        for (StockItem item : stockService.listar()) {
 
             ProductoSnapshot snapshot = new ProductoSnapshot(
-                    producto.getCodigo(),
-                    producto.getNombre(),
-                    producto.getFormato(),
-                    producto.getCantidad()
+                    item.getId(),
+                    item.getCodigoProducto(),
+                    item.getNombreProducto(),
+                    item.getFormato(),
+                    item.getCantidad(),
+                    item.getBodega(),
+                    item.getLote(),
+                    item.getUbicacion()
             );
 
             stockInicial.add(snapshot);
@@ -80,16 +85,10 @@ public class InventarioService {
         return inventario;
     }
 
-    /**
-     * Devuelve todos los inventarios.
-     */
     public List<Inventario> listarInventarios() {
         return new ArrayList<>(inventarios.values());
     }
 
-    /**
-     * Busca un inventario por su identificador.
-     */
     public Inventario obtenerInventario(Long id) {
 
         Inventario inventario = inventarios.get(id);
@@ -117,14 +116,29 @@ public class InventarioService {
         validarUbicacion(registro);
         validarDetalles(inventario, registro);
 
-        // Evitar registrar dos veces la misma ubicación.
-        boolean ubicacionRegistrada = inventario.getRegistros().stream()
+        boolean ubicacionRegistrada = inventario.getRegistros()
+                .stream()
                 .anyMatch(r ->
-                        Objects.equals(r.getBodegaId(), registro.getBodegaId())
-                                && Objects.equals(r.getRackId(), registro.getRackId())
-                                && Objects.equals(r.getNivel(), registro.getNivel())
-                                && Objects.equals(r.getFila(), registro.getFila())
-                                && Objects.equals(r.getPosicion(), registro.getPosicion())
+                        Objects.equals(
+                                r.getBodegaId(),
+                                registro.getBodegaId()
+                        )
+                                && Objects.equals(
+                                r.getRackId(),
+                                registro.getRackId()
+                        )
+                                && Objects.equals(
+                                r.getNivel(),
+                                registro.getNivel()
+                        )
+                                && Objects.equals(
+                                r.getFila(),
+                                registro.getFila()
+                        )
+                                && Objects.equals(
+                                r.getPosicion(),
+                                registro.getPosicion()
+                        )
                 );
 
         if (ubicacionRegistrada) {
@@ -141,9 +155,6 @@ public class InventarioService {
         return registro;
     }
 
-    /**
-     * Valida la información básica del registro.
-     */
     private void validarRegistro(RegistroConteo registro) {
 
         if (registro == null) {
@@ -167,15 +178,8 @@ public class InventarioService {
     }
 
     /**
-     * Comprueba que la ubicación exista en la configuración de la bodega.
-     *
-     * Bodega sin racks:
-     * valida fila y posición contra las ubicaciones de la bodega.
-     *
-     * Bodega con racks:
-     * valida rack, nivel, fila y posición.
+     * Valida la ubicación según la configuración de la bodega.
      */
-
     private void validarUbicacion(RegistroConteo registro) {
 
         Bodega bodega = bodegaService.obtenerBodega(
@@ -200,15 +204,16 @@ public class InventarioService {
 
             List<Ubicacion> ubicaciones = bodega.getUbicaciones();
 
-            // Bodega sin ubicaciones: conteo directo.
             if (ubicaciones == null || ubicaciones.isEmpty()) {
-
                 registro.setFila(null);
                 registro.setPosicion(null);
                 return;
             }
 
-            validarTexto(registro.getFila(), "Debe seleccionar una fila.");
+            validarTexto(
+                    registro.getFila(),
+                    "Debe seleccionar una fila."
+            );
 
             validarTexto(
                     registro.getPosicion(),
@@ -248,7 +253,6 @@ public class InventarioService {
 
         List<Ubicacion> ubicaciones = rack.getUbicaciones();
 
-        // Rack sin ubicaciones físicas configuradas.
         if (ubicaciones == null || ubicaciones.isEmpty()) {
             registro.setNivel(null);
             registro.setFila(null);
@@ -256,11 +260,16 @@ public class InventarioService {
             return;
         }
 
-        validarTexto(registro.getNivel(), "Debe seleccionar una ROW.");
+        validarTexto(
+                registro.getNivel(),
+                "Debe seleccionar una ROW."
+        );
 
-        validarTexto(registro.getPosicion(), "Debe seleccionar una posición.");
+        validarTexto(
+                registro.getPosicion(),
+                "Debe seleccionar una posición."
+        );
 
-        // La ROW y la fila representan el mismo identificador.
         registro.setFila(registro.getNivel());
 
         boolean nivelValido = rack.getNiveles() != null
@@ -288,10 +297,6 @@ public class InventarioService {
         }
     }
 
-
-    /**
-     * Comprueba si existe una combinación de fila y posición.
-     */
     private boolean existeUbicacion(
             List<Ubicacion> ubicaciones,
             String fila,
@@ -309,9 +314,6 @@ public class InventarioService {
                 );
     }
 
-    /**
-     * Comprueba que un campo de texto no esté vacío.
-     */
     private void validarTexto(String valor, String mensaje) {
 
         if (valor == null || valor.trim().isEmpty()) {
@@ -320,7 +322,8 @@ public class InventarioService {
     }
 
     /**
-     * Valida los productos y completa sus datos desde el stock inicial.
+     * Valida cada línea mediante stockItemId.
+     * No utiliza el código como identificador porque puede repetirse.
      */
     private void validarDetalles(
             Inventario inventario,
@@ -328,19 +331,15 @@ public class InventarioService {
 
         for (DetalleConteo detalle : registro.getDetalles()) {
 
-            if (detalle.getCodigoProducto() == null
-                    || detalle.getCodigoProducto().trim().isEmpty()) {
-
+            if (detalle == null) {
                 throw new IllegalArgumentException(
-                        "El código del producto es obligatorio."
+                        "Existe un producto vacío en el conteo."
                 );
             }
 
-            if (detalle.getLote() == null
-                    || detalle.getLote().trim().isEmpty()) {
-
+            if (detalle.getStockItemId() == null) {
                 throw new IllegalArgumentException(
-                        "El lote del producto es obligatorio."
+                        "Debe seleccionar un registro de Stock Actual."
                 );
             }
 
@@ -355,25 +354,24 @@ public class InventarioService {
 
             ProductoSnapshot producto = inventario.getStockInicial()
                     .stream()
-                    .filter(p -> p.getCodigo().equalsIgnoreCase(
-                            detalle.getCodigoProducto().trim()
+                    .filter(p -> Objects.equals(
+                            p.getStockItemId(),
+                            detalle.getStockItemId()
                     ))
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException(
-                            "El producto con código "
-                                    + detalle.getCodigoProducto()
-                                    + " no pertenece al stock inicial."
+                            "El registro seleccionado no pertenece al "
+                                    + "stock inicial de este inventario."
                     ));
 
+            // Los datos identificadores provienen del snapshot.
             detalle.setCodigoProducto(producto.getCodigo());
             detalle.setNombreProducto(producto.getNombre());
             detalle.setFormato(producto.getFormato());
+            detalle.setLote(producto.getLote());
         }
     }
 
-    /**
-     * Cierra un inventario.
-     */
     public Inventario cerrarInventario(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
@@ -386,9 +384,6 @@ public class InventarioService {
         return inventario;
     }
 
-    /**
-     * Comprueba que el inventario siga en ejecución.
-     */
     private void validarInventarioAbierto(Inventario inventario) {
 
         if (inventario.getEstado() != EstadoInventario.EN_EJECUCION) {
@@ -400,8 +395,6 @@ public class InventarioService {
 
     /**
      * Calcula el porcentaje de ubicaciones que ya tienen un conteo.
-     *
-     * Cuenta las ubicaciones configuradas en cada bodega o rack.
      */
     public double calcularAvance(Long idInventario) {
 
@@ -441,9 +434,6 @@ public class InventarioService {
         return (ubicacionesContadas * 100.0) / totalUbicaciones;
     }
 
-    /**
-     * Elimina un inventario mientras esté en ejecución.
-     */
     public void eliminarInventario(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);

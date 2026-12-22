@@ -390,3 +390,95 @@ document.addEventListener("DOMContentLoaded", () => {
     actualizarIndices();
 
 });
+
+const stockProducts = [
+    ...document.querySelectorAll("#stockProducts .stock-product")
+].map(element => ({
+    id: element.dataset.id,
+    code: element.dataset.code || "",
+    name: element.dataset.name || "",
+    lote: element.dataset.lote || ""
+}));
+
+function initializeProductSearch(row) {
+
+    const input = row.querySelector(".product-search-input");
+    const hiddenId = row.querySelector(".product-id");
+    const results = row.querySelector(".product-results");
+    const selected = row.querySelector(".selected-product");
+
+    input.addEventListener("input", () => {
+
+        const query = input.value.trim().toLowerCase();
+
+        hiddenId.value = "";
+        selected.textContent = "";
+        results.innerHTML = "";
+
+        if (query.length < 2) {
+            results.hidden = true;
+            return;
+        }
+
+        const matches = stockProducts
+            .filter(product =>
+                product.code.toLowerCase().includes(query) ||
+                product.name.toLowerCase().includes(query)
+            )
+            .slice(0, 15);
+
+        matches.forEach(product => {
+
+            const option = document.createElement("div");
+
+            option.className = "product-result";
+
+            // Mostrar exclusivamente código y nombre.
+            option.textContent = `${product.code} - ${product.name}`;
+
+            option.addEventListener("click", () => {
+
+                hiddenId.value = product.id;
+
+                input.value = `${product.code} - ${product.name}`;
+
+                selected.textContent = "Producto seleccionado";
+
+                results.hidden = true;
+
+                const loteInput = row.querySelector(".lote-input");
+
+                if (loteInput) {
+                    loteInput.value = product.lote;
+                }
+
+            });
+
+            results.appendChild(option);
+
+        });
+
+        if (matches.length === 0) {
+
+            const empty = document.createElement("div");
+
+            empty.className = "product-result";
+            empty.textContent = "No se encontraron productos.";
+
+            results.appendChild(empty);
+
+        }
+
+        results.hidden = false;
+
+    });
+
+    document.addEventListener("click", event => {
+
+        if (!row.contains(event.target)) {
+            results.hidden = true;
+        }
+
+    });
+
+}
