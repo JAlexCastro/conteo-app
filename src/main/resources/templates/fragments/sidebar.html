@@ -1,3 +1,4 @@
+
 <aside th:fragment="sidebar(activeModule)"
        class="sidebar"
        id="appSidebar">
@@ -39,15 +40,43 @@
             <span>Inventarios</span>
         </a>
 
+        <span class="nav-section-title">EXISTENCIAS</span>
+
+        <a th:href="@{/stock/actual}"
+           class="nav-item"
+           th:classappend="${activeModule == 'stock'} ? ' active' : ''">
+
+            <span class="nav-icon">▧</span>
+            <span>Stock actual</span>
+        </a>
+
+        <a th:href="@{/stock/inventariados}"
+           class="nav-item"
+           th:classappend="${activeModule == 'inventariados'} ? ' active' : ''">
+
+            <span class="nav-icon">▣</span>
+            <span>Inventariados</span>
+        </a>
+
+        <a th:href="@{/stock/comparar}"
+           class="nav-item"
+           th:classappend="${activeModule == 'comparar'} ? ' active' : ''">
+
+            <span class="nav-icon">⇄</span>
+            <span>Comparar inventarios</span>
+        </a>
+
     </nav>
 
     <div class="sidebar-footer">
+
         <div class="connection-status">
             <span class="status-indicator"></span>
             <span>Aplicación disponible</span>
         </div>
 
         <span class="app-version">Warehouse · v1.0</span>
+
     </div>
 
 </aside>

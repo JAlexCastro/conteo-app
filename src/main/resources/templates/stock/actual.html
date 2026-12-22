@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Actual | Warehouse</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/productos.css}">
+    <link rel="stylesheet" th:href="@{/css/stock.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <div th:replace="~{fragments/sidebar :: sidebar('stock')}"></div>
+
+    <div class="app-main">
+
+        <div th:replace="~{fragments/topbar :: topbar('Stock Actual')}"></div>
+
+        <main class="page-content">
+
+            <section class="page-heading">
+                <div>
+                    <h1>Stock Actual</h1>
+                    <p>Consulta y administra las existencias vigentes.</p>
+                </div>
+            </section>
+
+            <div th:if="${mensaje}" class="alert alert-success"
+                 th:text="${mensaje}"></div>
+
+            <div th:if="${error}" class="alert alert-error"
+                 th:text="${error}"></div>
+
+            <section class="stock-summary">
+                <div class="stock-summary-card">
+                    <div class="summary-icon">📦</div>
+                    <div>
+                        <span>Registros de stock</span>
+                        <strong th:text="${totalRegistros}">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card">
+
+                <div class="section-header">
+                    <div>
+                        <h2>Administración del stock</h2>
+                        <p>Importa y consulta las existencias actuales.</p>
+                    </div>
+
+                    <div class="section-actions">
+
+                        <form th:action="@{/stock/actual/importar}"
+                              method="post"
+                              enctype="multipart/form-data"
+                              id="formImportar">
+
+                            <input type="file"
+                                   name="archivo"
+                                   id="archivoExcel"
+                                   accept=".xlsx,.xls"
+                                   hidden
+                                   required>
+
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    onclick="document.getElementById('archivoExcel').click()">
+                                Importar Excel
+                            </button>
+                        </form>
+
+                        <form th:action="@{/stock/actual/eliminar-todos}"
+                              method="post"
+                              onsubmit="return confirm('¿Eliminar todo el stock actual?')">
+
+                            <button type="submit"
+                                    class="btn btn-danger"
+                                    th:disabled="${totalRegistros == 0}">
+                                Eliminar todo
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+
+                <form th:action="@{/stock/actual}"
+                      method="get"
+                      class="search-form">
+
+                    <div class="search-input-wrapper">
+                        <input type="text"
+                               name="q"
+                               placeholder="Buscar por código o descripción..."
+                               th:value="${busqueda}">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Buscar
+                    </button>
+
+                    <a th:href="@{/stock/actual}"
+                       class="btn btn-secondary">
+                        Limpiar
+                    </a>
+                </form>
+
+                <div class="table-container">
+
+                    <table class="data-table">
+
+                        <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Unidad</th>
+                            <th>Stock actual</th>
+                            <th>Bodega</th>
+                            <th>Lote</th>
+                            <th>Ubicación</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="item : ${stock}">
+
+                            <td class="code-cell"
+                                th:text="${item.codigoProducto}"></td>
+
+                            <td th:text="${item.nombreProducto}"></td>
+
+                            <td>
+                                <span th:if="${item.formato != null}"
+                                      th:text="${item.formato}"></span>
+                                <span th:unless="${item.formato != null}"
+                                      class="empty-value">-</span>
+                            </td>
+
+                            <td class="quantity-cell">
+                                <span th:if="${item.cantidad != null}"
+                                      th:text="${item.cantidad}"></span>
+                                <span th:unless="${item.cantidad != null}"
+                                      class="empty-value">-</span>
+                            </td>
+
+                            <td>
+                                <span th:if="${item.bodega != null}"
+                                      th:text="${item.bodega}"></span>
+                                <span th:unless="${item.bodega != null}"
+                                      class="empty-value">Sin asignar</span>
+                            </td>
+
+                            <td>
+                                <span th:if="${item.lote != null}"
+                                      th:text="${item.lote}"></span>
+                                <span th:unless="${item.lote != null}"
+                                      class="empty-value">-</span>
+                            </td>
+
+                            <td>
+                                <span th:if="${item.ubicacion != null}"
+                                      th:text="${item.ubicacion}"></span>
+                                <span th:unless="${item.ubicacion != null}"
+                                      class="empty-value">Sin asignar</span>
+                            </td>
+
+                            <td>
+                                <form th:action="@{/stock/actual/eliminar/{id}(id=${item.id})}"
+                                      method="post"
+                                      onsubmit="return confirm('¿Eliminar este registro?')">
+
+                                    <button type="submit"
+                                            class="btn-icon btn-delete">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(stock)}">
+                            <td colspan="8" class="empty-table">
+                                No se encontraron registros de stock.
+                            </td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <div class="table-footer">
+                    <span>
+                        Mostrando
+                        <strong th:text="${#lists.size(stock)}">0</strong>
+                        registros
+                    </span>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+
+<script>
+    const archivoExcel = document.getElementById('archivoExcel');
+
+    archivoExcel.addEventListener('change', function () {
+        if (this.files.length > 0) {
+            const nombre = this.files[0].name;
+
+            if (confirm('¿Deseas importar ' + nombre + '?')) {
+                document.getElementById('formImportar').submit();
+            } else {
+                this.value = '';
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
