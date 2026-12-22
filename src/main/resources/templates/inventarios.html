@@ -175,6 +175,10 @@
                                 <a th:href="@{/inventarios/{id}(id=${inventario.id})}">
                                     Ver detalle
                                 </a>
+                                <a th:href="@{/stock/comparar(inventarioId=${inventario.id})}"
+                                   style="margin-left: 10px;">
+                                    Comparar stock
+                                </a>
                             </td>
 
                         </tr>

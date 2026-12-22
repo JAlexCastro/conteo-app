@@ -76,16 +76,15 @@ public class ExcelStockService {
                 String descripcion = leerTexto(
                         fila, colDescripcion, formatter);
 
-                // Se ignoran filas sin código o descripción.
-                if (codigo.isBlank() || descripcion.isBlank()) {
+                String cantidadTexto = leerTexto(
+                        fila, colStock, formatter);
+
+                if (codigo.isBlank() || descripcion.isBlank() || cantidadTexto.isBlank()) {
                     continue;
                 }
 
                 String unidad = leerTexto(
                         fila, colUnidad, formatter);
-
-                String cantidadTexto = leerTexto(
-                        fila, colStock, formatter);
 
                 Formato formato = convertirFormato(
                         unidad, i + 1);
@@ -93,6 +92,9 @@ public class ExcelStockService {
                 BigDecimal cantidad = convertirCantidad(
                         cantidadTexto, i + 1);
 
+                if (cantidad == null) {
+                    continue;
+                }
                 StockItem item = new StockItem();
 
                 item.setCodigoProducto(codigo);
@@ -171,7 +173,7 @@ public class ExcelStockService {
             int numeroFila) {
 
         if (unidad == null || unidad.isBlank()) {
-            return null;
+            return Formato.UN;
         }
 
         try {

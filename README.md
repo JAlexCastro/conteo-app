@@ -10,7 +10,6 @@ El proyecto Maven de la raíz es la aplicación completa. Requiere Java 17 y se 
 
 - Los servicios guardan datos en mapas en memoria. Reiniciar el proceso borra productos, stock, bodegas e inventarios; una segunda instancia no comparte los datos.
 - Las entidades mutables se exponen desde los servicios. Una vista/controlador puede modificar objetos compartidos fuera de las validaciones y sincronización del servicio.
-- Stock actual y catálogo de productos son almacenes separados, aunque ambas pantallas usan lenguaje de stock. Importar/reemplazar/eliminar en una pantalla no sincroniza la otra.
 - El avance compara registros históricos con la configuración actual de ubicaciones. El resultado puede cambiar al modificar bodegas después de iniciar un inventario; el porcentaje ahora se limita a 100, pero no se congela el denominador.
 - `conteoApp/` contiene un segundo proyecto Maven con solo la clase de arranque y una prueba básica. No es el árbol completo que se ejecuta desde la raíz y puede confundir la compilación desde el directorio equivocado.
 - Los controladores no comparten un manejo uniforme de errores: algunas operaciones muestran mensajes y otras dejan que las excepciones lleguen al manejo genérico de Spring.

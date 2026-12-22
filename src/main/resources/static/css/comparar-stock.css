@@ -1,0 +1,41 @@
+.compare-page { max-width: 1500px; margin: 0 auto; }
+.compare-heading, .compare-table-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.compare-heading { margin-bottom: 22px; }
+.compare-heading h1 { margin: 0 0 6px; color: #17243b; font-size: 26px; }
+.compare-heading p, .compare-table-heading p { margin: 0; color: #718096; font-size: 13px; }
+.compare-export, .inventory-picker button, .compare-empty a { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 15px; border: 0; border-radius: 7px; background: #1765d1; color: white; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.compare-panel, .compare-table-card, .compare-empty { padding: 20px; margin-bottom: 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.inventory-picker { display: flex; align-items: end; gap: 12px; }
+.inventory-picker label { display: flex; flex-direction: column; gap: 7px; color: #34445c; font-size: 12px; font-weight: 700; }
+.inventory-picker select { width: min(540px, 60vw); min-height: 40px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #17243b; }
+.compare-note { margin: 14px 0 0; color: #718096; font-size: 12px; }
+.compare-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.compare-summary article { display: flex; flex-direction: column; gap: 9px; padding: 19px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.compare-summary span { color: #718096; font-size: 12px; }
+.compare-summary strong { color: #17243b; font-size: 22px; font-variant-numeric: tabular-nums; }
+.compare-table-heading { margin-bottom: 16px; }
+.compare-table-heading h2 { margin: 0 0 5px; color: #17243b; font-size: 17px; }
+.comparison-filters { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 10px; padding: 14px; margin: 14px 0 8px; border: 1px solid #e5eaf1; border-radius: 9px; background: #fafcff; }
+.comparison-filters label { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: #64748b; font-size: 10px; font-weight: 700; }
+.comparison-filters input, .comparison-filters select { width: 100%; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #24344b; font: inherit; font-size: 11px; box-sizing: border-box; }
+.clear-filters { align-self: end; min-height: 34px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #34445c; font-size: 11px; font-weight: 700; cursor: pointer; }
+.clear-filters:hover { background: #f1f5f9; }
+.filter-result-count { margin: 0 0 10px; color: #718096; font-size: 11px; text-align: right; }
+.inventory-state { padding: 6px 10px; border-radius: 20px; background: #eaf1ff; color: #1765d1; font-size: 11px; font-weight: 700; }
+.table-scroll { overflow-x: auto; }
+.compare-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.compare-table th { padding: 12px; background: #f7f9fc; color: #718096; font-size: 10px; text-align: left; border-bottom: 1px solid #e5eaf1; }
+.compare-table td { padding: 13px 12px; color: #34445c; font-size: 12px; border-bottom: 1px solid #edf0f5; }
+.compare-table tbody tr:hover { background: #fafcff; }
+.compare-table .code-cell { color: #1765d1; font-weight: 700; }
+.compare-table .number-cell { text-align: right; font-variant-numeric: tabular-nums; }
+.comparison-state { display: inline-block; padding: 5px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.comparison-state.match { background: #e8f7ee; color: #18733c; }
+.comparison-state.surplus { background: #eaf1ff; color: #1765d1; }
+.comparison-state.shortage { background: #fff0f0; color: #bd3030; }
+.empty-row { padding: 30px !important; color: #718096 !important; text-align: center; }
+.compare-empty { text-align: center; color: #718096; }
+.compare-empty h2 { color: #17243b; }
+.compare-empty a { margin-top: 8px; }
+@media (max-width: 950px) { .comparison-filters { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 680px) { .compare-heading { align-items: flex-start; flex-direction: column; } .inventory-picker { align-items: stretch; flex-direction: column; } .inventory-picker select { width: 100%; } .compare-summary { grid-template-columns: 1fr; } .comparison-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

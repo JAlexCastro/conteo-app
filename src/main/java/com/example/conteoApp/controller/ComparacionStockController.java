@@ -1,0 +1,81 @@
+package com.example.conteoApp.controller;
+
+import com.example.conteoApp.model.ComparacionStockItem;
+import com.example.conteoApp.model.Inventario;
+import com.example.conteoApp.service.ComparacionInventarioService;
+import com.example.conteoApp.service.ExcelComparacionStockService;
+import com.example.conteoApp.service.InventarioService;
+import com.example.conteoApp.util.FormatoNumeroChile;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
+
+@Controller
+@RequestMapping("/stock/comparar")
+public class ComparacionStockController {
+    private final InventarioService inventarioService;
+    private final ComparacionInventarioService comparacionService;
+    private final ExcelComparacionStockService excelService;
+
+    public ComparacionStockController(InventarioService inventarioService,
+                                      ComparacionInventarioService comparacionService,
+                                      ExcelComparacionStockService excelService) {
+        this.inventarioService = inventarioService;
+        this.comparacionService = comparacionService;
+        this.excelService = excelService;
+    }
+
+    @GetMapping
+    public String comparar(@RequestParam(required = false) Long inventarioId, Model model) {
+        List<Inventario> inventarios = inventarioService.listarInventarios();
+        model.addAttribute("inventarios", inventarios);
+        model.addAttribute("inventarioId", inventarioId);
+        if (inventarioId != null) {
+            Inventario inventario = inventarioService.obtenerInventario(inventarioId);
+            List<ComparacionStockItem> comparacion = comparacionService.comparar(inventarioId);
+            model.addAttribute("inventario", inventario);
+            model.addAttribute("comparacion", comparacion);
+            model.addAttribute("totalStock", totalStock(comparacion));
+            model.addAttribute("totalInventariado", totalInventariado(comparacion));
+            model.addAttribute("totalDiferencia", totalInventariado(comparacion).subtract(totalStock(comparacion)));
+            model.addAttribute("totalStockChile", FormatoNumeroChile.formatear(totalStock(comparacion)));
+            model.addAttribute("totalInventariadoChile", FormatoNumeroChile.formatear(totalInventariado(comparacion)));
+            model.addAttribute("totalDiferenciaChile", FormatoNumeroChile.formatear(totalInventariado(comparacion).subtract(totalStock(comparacion))));
+            model.addAttribute("formatos", comparacion.stream()
+                    .map(ComparacionStockItem::getFormato)
+                    .filter(java.util.Objects::nonNull)
+                    .distinct()
+                    .sorted()
+                    .toList());
+        }
+        return "comparar-stock";
+    }
+
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(@RequestParam Long inventarioId) throws IOException {
+        Inventario inventario = inventarioService.obtenerInventario(inventarioId);
+        byte[] file = excelService.exportar(inventario.getNombre(), comparacionService.comparar(inventarioId));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=comparacion_inventario_" + inventarioId + ".xlsx")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
+    }
+
+    private BigDecimal totalStock(List<ComparacionStockItem> items) {
+        return items.stream().map(ComparacionStockItem::getStockActual).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal totalInventariado(List<ComparacionStockItem> items) {
+        return items.stream().map(ComparacionStockItem::getCantidadInventariada).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+}

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -29,18 +30,18 @@ public class StockService {
             return listar();
         }
 
-        String texto = consulta.trim().toLowerCase();
+        String texto = consulta.trim().toLowerCase(Locale.ROOT);
 
         return stock.values().stream()
                 .filter(item ->
                         item.getCodigoProducto() != null
                                 && item.getCodigoProducto()
-                                .toLowerCase()
+                                .toLowerCase(Locale.ROOT)
                                 .contains(texto)
                                 ||
                                 item.getNombreProducto() != null
                                         && item.getNombreProducto()
-                                        .toLowerCase()
+                                        .toLowerCase(Locale.ROOT)
                                         .contains(texto)
                 )
                 .toList();
@@ -60,6 +61,22 @@ public class StockService {
 
         stock.put(item.getId(), item);
 
+        return item;
+    }
+
+    public synchronized StockItem actualizar(Long id, StockItem item) {
+        if (id == null || !stock.containsKey(id)) {
+            throw new IllegalArgumentException("El registro de stock ya no existe.");
+        }
+        validar(item);
+        StockItem existente = stock.get(id);
+        if (item.getBodega() == null) item.setBodega(existente.getBodega());
+        if (item.getUbicacion() == null) item.setUbicacion(existente.getUbicacion());
+        item.setId(id);
+        item.setCodigoProducto(item.getCodigoProducto().trim());
+        item.setNombreProducto(item.getNombreProducto().trim());
+        if (item.getLote() != null) item.setLote(item.getLote().trim());
+        stock.put(id, item);
         return item;
     }
 
@@ -128,6 +145,14 @@ public class StockService {
 
             throw new IllegalArgumentException(
                     "La descripción del producto es obligatoria.");
+        }
+
+        if (item.getFormato() == null) {
+            throw new IllegalArgumentException("El formato del producto es obligatorio.");
+        }
+
+        if (item.getCantidad() == null || item.getCantidad().signum() < 0) {
+            throw new IllegalArgumentException("La cantidad de stock debe ser igual o mayor que cero.");
         }
     }
 }

@@ -53,7 +53,8 @@
             <!-- FORMULARIO DE PRODUCTO -->
             <section class="product-form-card"
                      id="formProducto"
-                     th:attr="data-editing=${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)}"
+                     th:attr="data-editing=${productoSeleccionado}"
+                     th:if="${productoSeleccionado}"
                      hidden>
 
                 <div class="form-header">
@@ -66,14 +67,10 @@
                     </button>
                 </div>
 
-                <form th:action="@{/productos/guardar}"
+                <form th:action="@{/productos/{id}/guardar(id=${producto.id})}"
                       th:object="${producto}"
                       method="post"
                       id="formGuardarProducto">
-
-                    <input type="hidden"
-                           name="codigoOriginal"
-                           th:value="${codigoOriginal}">
 
                     <div class="form-grid">
 
@@ -81,7 +78,7 @@
                             <label for="codigo">Código *</label>
                             <input type="text"
                                    id="codigo"
-                                   th:field="*{codigo}"
+                                   th:field="*{codigoProducto}"
                                    placeholder="Ej: 0101001"
                                    maxlength="30"
                                    required>
@@ -91,7 +88,7 @@
                             <label for="nombre">Descripción *</label>
                             <input type="text"
                                    id="nombre"
-                                   th:field="*{nombre}"
+                                   th:field="*{nombreProducto}"
                                    placeholder="Nombre del producto"
                                    maxlength="150"
                                    required>
@@ -121,6 +118,15 @@
                                    min="0"
                                    step="0.001"
                                    required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lote">Lote (opcional)</label>
+                            <input type="text"
+                                   id="lote"
+                                   th:field="*{lote}"
+                                   placeholder="El stock importado puede no tener lote"
+                                   maxlength="100">
                         </div>
 
                     </div>
@@ -178,6 +184,7 @@
                             <th>Código</th>
                             <th>Descripción</th>
                             <th>Formato</th>
+                            <th>Lote</th>
                             <th>Stock actual</th>
                             <th>Acciones</th>
                         </tr>
@@ -188,11 +195,11 @@
                         <tr th:each="p : ${productos}">
 
                             <td class="product-code"
-                                th:text="${p.codigo}">
+                                th:text="${p.codigoProducto}">
                             </td>
 
                             <td class="product-name"
-                                th:text="${p.nombre}">
+                                th:text="${p.nombreProducto}">
                             </td>
 
                             <td>
@@ -200,6 +207,8 @@
                                       th:text="${p.formato}">
                                 </span>
                             </td>
+
+                            <td th:text="${#strings.isEmpty(p.lote) ? 'Sin lote' : p.lote}"></td>
 
                             <td class="stock-quantity"
                                 th:text="${p.cantidad != null
@@ -209,7 +218,7 @@
 
                             <td class="row-actions">
 
-                                <a th:href="@{/productos(editar=${p.codigo},q=${busqueda})}"
+                                <a th:href="@{/productos(editar=${p.id},q=${busqueda})}"
                                    class="action-edit">
                                     Editar
                                 </a>
@@ -218,7 +227,7 @@
                         </tr>
 
                         <tr th:if="${#lists.isEmpty(productos)}">
-                            <td colspan="5" class="empty-row">
+                            <td colspan="6" class="empty-row">
                                 No se encontraron productos.
                             </td>
                         </tr>
