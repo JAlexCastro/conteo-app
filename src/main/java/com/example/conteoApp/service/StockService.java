@@ -33,11 +33,13 @@ public class StockService {
 
         return stock.values().stream()
                 .filter(item ->
-                        item.getCodigoProducto()
+                        item.getCodigoProducto() != null
+                                && item.getCodigoProducto()
                                 .toLowerCase()
                                 .contains(texto)
                                 ||
-                                item.getNombreProducto()
+                                item.getNombreProducto() != null
+                                        && item.getNombreProducto()
                                         .toLowerCase()
                                         .contains(texto)
                 )

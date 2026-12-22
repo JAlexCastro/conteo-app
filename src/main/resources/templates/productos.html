@@ -29,7 +29,7 @@
             <div class="stock-heading">
                 <div>
                     <h2>Gestión de Productos</h2>
-                    <p>Registra, consulta y administra los productos del stock.</p>
+                    <p>Busca productos existentes y actualiza sus datos.</p>
                 </div>
 
                 <span class="stock-status">
@@ -49,51 +49,6 @@
                  th:text="${error}">
             </div>
 
-            <!-- ADMINISTRACIÓN DEL STOCK -->
-            <section class="stock-toolbar">
-
-                <div class="toolbar-info">
-                    <div class="toolbar-icon">📦</div>
-                    <div>
-                        <h3>Administración del stock</h3>
-                        <p>Gestiona la información de tus productos.</p>
-                    </div>
-                </div>
-
-                <div class="toolbar-actions">
-
-                    <button type="button"
-                            class="btn btn-primary"
-                            id="btnNuevoProducto">
-                        + Nuevo producto
-                    </button>
-
-                    <form th:action="@{/productos/importar}"
-                          method="post"
-                          enctype="multipart/form-data"
-                          id="formImportarExcel">
-
-                        <input type="file"
-                               id="archivoExcel"
-                               name="archivo"
-                               accept=".xlsx"
-                               hidden
-                               required>
-
-                        <button type="button"
-                                class="btn btn-outline"
-                                id="btnImportarExcel">
-                            Importar Excel
-                        </button>
-                    </form>
-
-                    <a th:href="@{/productos/exportar}"
-                       class="btn btn-light">
-                        Exportar Excel
-                    </a>
-
-                </div>
-            </section>
 
             <!-- FORMULARIO DE PRODUCTO -->
             <section class="product-form-card"
@@ -102,12 +57,7 @@
                      hidden>
 
                 <div class="form-header">
-                    <h3 id="tituloFormulario"
-                        th:text="${codigoOriginal != null and !#strings.isEmpty(codigoOriginal)
-                            ? 'Editar producto'
-                            : 'Registrar producto'}">
-                        Registrar producto
-                    </h3>
+                    <h3 id="tituloFormulario">Editar producto</h3>
 
                     <button type="button"
                             class="btn btn-light"
@@ -179,14 +129,9 @@
                         <button type="submit"
                                 class="btn btn-primary"
                                 id="btnGuardarProducto">
-                            Guardar producto
+                            Guardar cambios
                         </button>
 
-                        <button type="button"
-                                class="btn btn-light"
-                                id="btnCancelarFormulario">
-                            Cancelar
-                        </button>
                     </div>
 
                 </form>
@@ -268,16 +213,6 @@
                                    class="action-edit">
                                     Editar
                                 </a>
-
-                                <form th:action="@{/productos/eliminar/{codigo}(codigo=${p.codigo})}"
-                                      method="post"
-                                      onsubmit="return confirmarEliminacion()">
-
-                                    <button type="submit"
-                                            class="action-delete">
-                                        Eliminar
-                                    </button>
-                                </form>
 
                             </td>
                         </tr>

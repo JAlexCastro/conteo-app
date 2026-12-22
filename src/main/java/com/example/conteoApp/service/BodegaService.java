@@ -23,11 +23,11 @@ public class BodegaService {
     // GESTION DE BODEGAS
     // =================================
 
-    public List<Bodega> listarBodegas() {
+    public synchronized List<Bodega> listarBodegas() {
         return new ArrayList<>(bodegas.values());
     }
 
-    public Bodega obtenerBodega(Long id) {
+    public synchronized Bodega obtenerBodega(Long id) {
         return bodegas.get(id);
     }
 
@@ -35,7 +35,7 @@ public class BodegaService {
      * Reemplaza todas las bodegas por las recibidas.
      * Se utiliza en la importación masiva de Excel.
      */
-    public void reemplazarTodasLasBodegas(List<Bodega> nuevasBodegas) {
+    public synchronized void reemplazarTodasLasBodegas(List<Bodega> nuevasBodegas) {
 
         if (nuevasBodegas == null || nuevasBodegas.isEmpty()) {
             throw new IllegalArgumentException(
@@ -131,7 +131,7 @@ public class BodegaService {
         }
     }
 
-    public Bodega guardarBodega(Bodega bodega) {
+    public synchronized Bodega guardarBodega(Bodega bodega) {
 
         validarBodega(bodega);
 
@@ -172,7 +172,7 @@ public class BodegaService {
     }
 
 
-    public void eliminarBodega(Long id) {
+    public synchronized void eliminarBodega(Long id) {
 
         Bodega bodega = obtenerBodega(id);
 
@@ -200,7 +200,7 @@ public class BodegaService {
     // =================================
 
 
-    public Rack guardarRack(Long idBodega, Rack rack) {
+    public synchronized Rack guardarRack(Long idBodega, Rack rack) {
 
         Bodega bodega = obtenerBodega(idBodega);
 
@@ -336,7 +336,7 @@ public class BodegaService {
     }
 
 
-    public Rack obtenerRack(Bodega bodega, Long idRack) {
+    public synchronized Rack obtenerRack(Bodega bodega, Long idRack) {
 
         if (bodega == null || bodega.getRacks() == null) {
             return null;
@@ -349,7 +349,7 @@ public class BodegaService {
     }
 
 
-    public void eliminarRack(Long idBodega, Long idRack) {
+    public synchronized void eliminarRack(Long idBodega, Long idRack) {
 
         Bodega bodega = obtenerBodega(idBodega);
 
@@ -382,7 +382,7 @@ public class BodegaService {
     // UBICACIONES DIRECTAS DE BODEGA
     // =================================
 
-    public Ubicacion guardarUbicacionBodega(
+    public synchronized Ubicacion guardarUbicacionBodega(
             Long idBodega,
             Ubicacion ubicacion) {
 
@@ -411,7 +411,7 @@ public class BodegaService {
         return ubicacion;
     }
 
-    public void eliminarUbicacionBodega(
+    public synchronized void eliminarUbicacionBodega(
             Long idBodega,
             Long idUbicacion) {
 
@@ -433,7 +433,7 @@ public class BodegaService {
     // UBICACIONES DE RACK
     // =================================
 
-    public Ubicacion guardarUbicacionRack(
+    public synchronized Ubicacion guardarUbicacionRack(
             Long idBodega,
             Long idRack,
             Ubicacion ubicacion) {
@@ -470,7 +470,7 @@ public class BodegaService {
         return ubicacion;
     }
 
-    public void eliminarUbicacionRack(
+    public synchronized void eliminarUbicacionRack(
             Long idBodega,
             Long idRack,
             Long idUbicacion) {

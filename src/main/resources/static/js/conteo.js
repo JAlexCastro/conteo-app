@@ -1,484 +1,154 @@
-
 document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("conteoForm");
+    const rows = document.getElementById("productosEncontrados");
+    const bodega = document.getElementById("bodegaId");
+    const rack = document.getElementById("rackId");
+    const nivel = document.getElementById("nivel");
+    const posicion = document.getElementById("posicion");
+    const fila = document.getElementById("fila");
+    const rackGroup = document.getElementById("rackGroup");
+    const nivelGroup = document.getElementById("nivelGroup");
+    const posicionGroup = document.getElementById("posicionGroup");
+    const locationMessage = document.getElementById("locationMessage");
+    const warehouses = [...document.querySelectorAll("#warehouseData .warehouse-data")];
+    const products = [...document.querySelectorAll("#stockData .stock-product")].map(item => ({
+        id: item.dataset.id,
+        code: item.dataset.code || "",
+        name: item.dataset.name || "",
+        lot: item.dataset.lote || ""
+    }));
 
-    const bodegaSelect = document.getElementById("bodegaId");
-    const rackSelect = document.getElementById("rackId");
-    const nivelSelect = document.getElementById("nivel");
-    const posicionSelect = document.getElementById("posicion");
-    const filaHidden = document.getElementById("fila");
+    const warehouseData = () => warehouses.find(item => item.dataset.id === bodega.value);
+    const rackData = () => warehouseData()?.querySelector(`.rack-data[data-id="${rack.value}"]`);
+    const reset = (select, label) => {
+        select.replaceChildren(new Option(label, ""));
+        select.value = "";
+    };
+    const add = (select, value, label) => select.add(new Option(label, value));
 
-    const grupoRack = document.getElementById("grupoRack");
-    const grupoNivel = document.getElementById("grupoNivel");
-    const grupoPosicion = document.getElementById("grupoPosicion");
-
-    const avisoUbicacion = document.getElementById("ubicacionSimple");
-    const tablaProductos = document.getElementById("productosConteo");
-    const btnAgregar = document.getElementById("btnAgregarProducto");
-    const formConteo = document.getElementById("formConteo");
-
-    // Ubicaciones registradas en BodegaService.
-    const ubicaciones = [
-        ...document.querySelectorAll("#ubicacionesRegistradas option")
-    ];
-
-    // Opciones originales de racks y ROW.
-    const racksOriginales = [
-        ...rackSelect.querySelectorAll("option")
-    ].filter(option => option.value);
-
-    const nivelesOriginales = [
-        ...nivelSelect.querySelectorAll("option")
-    ].filter(option => option.value);
-
-
-    // ==========================================
-    // UTILIDADES
-    // ==========================================
-
-    function resetSelect(select, texto) {
-
-        select.innerHTML = "";
-
-        const option = document.createElement("option");
-        option.value = "";
-        option.textContent = texto;
-
-        select.appendChild(option);
-    }
-
-
-    function opcionesUbicacion(bodegaId, rackId) {
-
-        return ubicaciones.filter(ubicacion =>
-            ubicacion.dataset.bodega === bodegaId &&
-            (ubicacion.dataset.rack || "") === (rackId || "")
-        );
-    }
-
-
-    // ==========================================
-    // CARGAR POSICIONES
-    // ==========================================
-
-    function cargarPosiciones(bodegaId, rackId, fila) {
-
-        resetSelect(posicionSelect, "Seleccionar posición");
-
-        const posiciones = opcionesUbicacion(bodegaId, rackId)
-            .filter(ubicacion =>
-                fila === null || ubicacion.dataset.fila === fila
-            );
-
-        posiciones.forEach(ubicacion => {
-
-            const option = document.createElement("option");
-
-            option.value = ubicacion.value;
-
-            // Para bodegas sin racks mostramos también la fila.
-            option.textContent = rackId
-                ? ubicacion.value
-                : `${ubicacion.dataset.fila} - ${ubicacion.value}`;
-
-            option.dataset.fila = ubicacion.dataset.fila;
-
-            posicionSelect.appendChild(option);
-        });
-
-        posicionSelect.disabled = posiciones.length === 0;
-        posicionSelect.required = posiciones.length > 0;
-
-        if (posiciones.length === 0) {
-            posicionSelect.required = false;
-        }
-    }
-
-
-    // ==========================================
-    // ACTUALIZAR BODEGA
-    // ==========================================
-
-    function actualizarBodega() {
-
-        const opcion = bodegaSelect.selectedOptions[0];
-
-        const utilizaRacks =
-            opcion?.dataset.utilizaRacks === "true";
-
-        resetSelect(rackSelect, "Seleccionar rack");
-        resetSelect(nivelSelect, "Seleccionar ROW");
-        resetSelect(posicionSelect, "Seleccionar posición");
-
-        rackSelect.disabled = true;
-        nivelSelect.disabled = true;
-        posicionSelect.disabled = true;
-
-        rackSelect.required = false;
-        nivelSelect.required = false;
-        posicionSelect.required = false;
-
-        filaHidden.value = "";
-
-        grupoRack.hidden = !utilizaRacks;
-        grupoNivel.hidden = !utilizaRacks;
-        grupoPosicion.hidden = false;
-
-        avisoUbicacion.hidden = true;
-
-        if (!opcion) {
+    function updateWarehouse() {
+        const data = warehouseData();
+        reset(rack, "Seleccionar rack");
+        reset(nivel, "Seleccionar ROW");
+        reset(posicion, "Seleccionar posición");
+        fila.value = "";
+        locationMessage.hidden = true;
+        if (!data) {
+            rackGroup.hidden = nivelGroup.hidden = posicionGroup.hidden = true;
             return;
         }
-
-        const bodegaId = bodegaSelect.value;
-
-        // BODEGA CON RACKS
-        if (utilizaRacks) {
-
-            racksOriginales.forEach(rack => {
-
-                if (rack.dataset.bodega === bodegaId) {
-                    rackSelect.appendChild(rack.cloneNode(true));
-                }
-
-            });
-
-            rackSelect.disabled = rackSelect.options.length <= 1;
-            rackSelect.required = rackSelect.options.length > 1;
-
-            return;
-        }
-
-        // BODEGA SIN RACKS
-        const posiciones = opcionesUbicacion(bodegaId, "");
-
-        if (posiciones.length > 0) {
-
-            cargarPosiciones(bodegaId, "", null);
-
-            avisoUbicacion.hidden = true;
-
+        const usesRacks = data.dataset.racks === "true";
+        rackGroup.hidden = !usesRacks;
+        nivelGroup.hidden = !usesRacks;
+        posicionGroup.hidden = false;
+        if (usesRacks) {
+            data.querySelectorAll(".rack-data").forEach(item => add(rack, item.dataset.id, item.dataset.code || item.dataset.id));
+        } else if (!data.querySelector(".warehouse-position-data")) {
+            posicionGroup.hidden = true;
+            locationMessage.hidden = false;
         } else {
-
-            grupoPosicion.hidden = true;
-
-            avisoUbicacion.hidden = false;
+            nivelGroup.hidden = false;
+            const rowsInWarehouse = [...new Set([...data.querySelectorAll(".warehouse-position-data")].map(item => item.dataset.row))];
+            rowsInWarehouse.forEach(value => add(nivel, value, value));
         }
     }
 
+    function updateRack() {
+        reset(nivel, "Seleccionar ROW");
+        reset(posicion, "Seleccionar posición");
+        fila.value = "";
+        const data = rackData();
+        if (!data) return;
+        data.querySelectorAll(".level-data").forEach(item => add(nivel, item.dataset.number, item.dataset.number));
+    }
 
-    // ==========================================
-    // ACTUALIZAR RACK
-    // ==========================================
-
-    function actualizarRack() {
-
-        resetSelect(nivelSelect, "Seleccionar ROW");
-        resetSelect(posicionSelect, "Seleccionar posición");
-
-        nivelSelect.disabled = true;
-        nivelSelect.required = false;
-
-        posicionSelect.disabled = true;
-        posicionSelect.required = false;
-
-        filaHidden.value = "";
-
-        if (!rackSelect.value) {
-            return;
+    function updateLevel() {
+        reset(posicion, "Seleccionar posición");
+        fila.value = nivel.value;
+        if (!nivel.value) return;
+        const data = warehouseData();
+        if (data?.dataset.racks === "true") {
+            const level = [...(rackData()?.querySelectorAll(".level-data") || [])].find(item => item.dataset.number === nivel.value);
+            if (level?.dataset.position) add(posicion, level.dataset.position, level.dataset.position);
+        } else {
+            data?.querySelectorAll(".warehouse-position-data").forEach(item => {
+                if (item.dataset.row === nivel.value) add(posicion, item.dataset.position, item.dataset.position);
+            });
         }
+    }
 
-        nivelesOriginales.forEach(nivel => {
+    function reindex() {
+        [...rows.querySelectorAll(".producto-conteo-row")].forEach((row, index) => {
+            row.querySelector(".stock-item-id").name = `detalles[${index}].stockItemId`;
+            row.querySelector('[name$=".lote"]').name = `detalles[${index}].lote`;
+            row.querySelector('[name$=".cantidadFisica"]').name = `detalles[${index}].cantidadFisica`;
+            row.querySelector('[name$=".fechaVencimiento"]').name = `detalles[${index}].fechaVencimiento`;
+            row.querySelector('[name$=".observaciones"]').name = `detalles[${index}].observaciones`;
+        });
+    }
 
-            if (nivel.dataset.rack === rackSelect.value) {
-                nivelSelect.appendChild(nivel.cloneNode(true));
+    function configureSearch(row) {
+        const input = row.querySelector(".producto-buscador");
+        const id = row.querySelector(".stock-item-id");
+        const suggestions = row.querySelector(".producto-sugerencias");
+        input.addEventListener("input", () => {
+            id.value = "";
+            suggestions.replaceChildren();
+            const query = input.value.trim().toLocaleLowerCase();
+            if (!query) { suggestions.hidden = true; return; }
+            const matches = products.filter(product => `${product.code} ${product.name}`.toLocaleLowerCase().includes(query)).slice(0, 10);
+            matches.forEach(product => {
+                const option = document.createElement("button");
+                option.type = "button";
+                option.className = "producto-sugerencia";
+                option.textContent = `${product.code} - ${product.name}`;
+                option.addEventListener("click", () => {
+                    input.value = option.textContent;
+                    id.value = product.id;
+                    row.querySelector('[name$=".lote"]').value = product.lot;
+                    suggestions.hidden = true;
+                });
+                suggestions.append(option);
+            });
+            if (!matches.length) {
+                const empty = document.createElement("div");
+                empty.className = "sin-resultados";
+                empty.textContent = "No se encontraron productos.";
+                suggestions.append(empty);
             }
-
+            suggestions.hidden = false;
         });
-
-        nivelSelect.disabled = nivelSelect.options.length <= 1;
-        nivelSelect.required = nivelSelect.options.length > 1;
+        input.addEventListener("blur", () => setTimeout(() => { suggestions.hidden = true; }, 150));
     }
 
-
-    // ==========================================
-    // ACTUALIZAR ROW
-    // ==========================================
-
-    function actualizarNivel() {
-
-        const fila = nivelSelect.value;
-
-        filaHidden.value = fila;
-
-        resetSelect(posicionSelect, "Seleccionar posición");
-
-        posicionSelect.disabled = true;
-        posicionSelect.required = false;
-
-        if (!fila) {
-            return;
-        }
-
-        cargarPosiciones(
-            bodegaSelect.value,
-            rackSelect.value,
-            fila
-        );
-    }
-
-
-    // ==========================================
-    // ACTUALIZAR POSICIÓN
-    // ==========================================
-
-    function actualizarPosicion() {
-
-        const opcion = posicionSelect.selectedOptions[0];
-
-        if (!opcion || !opcion.value) {
-            return;
-        }
-
-        // En bodegas sin racks, la fila se obtiene
-        // automáticamente de la ubicación seleccionada.
-        if (!rackSelect.value || grupoRack.hidden) {
-            filaHidden.value = opcion.dataset.fila || "";
-        }
-    }
-
-
-    // ==========================================
-    // PRODUCTOS
-    // ==========================================
-
-    function obtenerOpcionesProductos() {
-
-        const selectOriginal =
-            document.querySelector(".product-select");
-
-        return selectOriginal.innerHTML;
-    }
-
-
-    function agregarProducto() {
-
-        const fila = document.createElement("tr");
-
-        fila.className = "product-row";
-
-        fila.innerHTML = `
-            <td>
-                <select class="product-select" required>
-                    ${obtenerOpcionesProductos()}
-                </select>
-            </td>
-
-            <td>
-                <input type="text"
-                       placeholder="Código de lote"
-                       required>
-            </td>
-
-            <td>
-                <input type="number"
-                       min="0"
-                       step="0.01"
-                       placeholder="0,00"
-                       required>
-            </td>
-
-            <td>
-                <input type="date">
-            </td>
-
-            <td>
-                <textarea rows="1"
-                          placeholder="Ej: Sacos dañados"></textarea>
-            </td>
-
-            <td>
-                <button type="button"
-                        class="btn-remove"
-                        onclick="eliminarFila(this)"
-                        title="Eliminar producto">
-                    ×
-                </button>
-            </td>
-        `;
-
-        tablaProductos.appendChild(fila);
-
-        actualizarIndices();
-    }
-
-
-    // ==========================================
-    // ACTUALIZAR ÍNDICES DEL FORMULARIO
-    // ==========================================
-
-    function actualizarIndices() {
-
-        const filas = tablaProductos.querySelectorAll(".product-row");
-
-        filas.forEach((fila, index) => {
-
-            fila.querySelector(".product-select").name =
-                `detalles[${index}].codigoProducto`;
-
-            fila.querySelector('input[type="text"]').name =
-                `detalles[${index}].lote`;
-
-            fila.querySelector('input[type="number"]').name =
-                `detalles[${index}].cantidadFisica`;
-
-            fila.querySelector('input[type="date"]').name =
-                `detalles[${index}].fechaVencimiento`;
-
-            fila.querySelector("textarea").name =
-                `detalles[${index}].observaciones`;
-        });
-    }
-
-
-    // ==========================================
-    // ELIMINAR PRODUCTO
-    // ==========================================
-
-    window.eliminarFila = function (boton) {
-
-        const filas = tablaProductos.querySelectorAll(".product-row");
-
-        if (filas.length <= 1) {
-            alert("Debes mantener al menos un producto.");
-            return;
-        }
-
-        boton.closest("tr").remove();
-
-        actualizarIndices();
+    window.agregarProductoConteo = () => {
+        const row = rows.querySelector(".producto-conteo-row").cloneNode(true);
+        row.querySelectorAll("input").forEach(input => { input.value = ""; });
+        row.querySelector(".producto-sugerencias").replaceChildren();
+        row.querySelector(".producto-sugerencias").hidden = true;
+        rows.append(row);
+        configureSearch(row);
+        reindex();
+        row.querySelector(".producto-buscador").focus();
     };
 
+    window.eliminarProductoConteo = button => {
+        if (rows.querySelectorAll(".producto-conteo-row").length <= 1) return;
+        button.closest(".producto-conteo-row").remove();
+        reindex();
+    };
 
-    // ==========================================
-    // EVENTOS
-    // ==========================================
-
-    bodegaSelect.addEventListener("change", actualizarBodega);
-
-    rackSelect.addEventListener("change", actualizarRack);
-
-    nivelSelect.addEventListener("change", actualizarNivel);
-
-    posicionSelect.addEventListener("change", actualizarPosicion);
-
-    btnAgregar.addEventListener("click", agregarProducto);
-
-    formConteo.addEventListener("submit", () => {
-
-        actualizarIndices();
-        actualizarPosicion();
-
+    bodega.addEventListener("change", updateWarehouse);
+    rack.addEventListener("change", updateRack);
+    nivel.addEventListener("change", updateLevel);
+    document.querySelectorAll(".producto-conteo-row").forEach(configureSearch);
+    document.querySelector(".add-product-button").addEventListener("click", window.agregarProductoConteo);
+    form.addEventListener("submit", event => {
+        reindex();
+        if ([...rows.querySelectorAll(".stock-item-id")].some(input => !input.value)) {
+            event.preventDefault();
+            alert("Selecciona un producto de la lista de sugerencias en cada fila.");
+        }
     });
-
-
-    // ==========================================
-    // ESTADO INICIAL
-    // ==========================================
-
-    actualizarBodega();
-
-    actualizarIndices();
-
+    updateWarehouse();
 });
-
-const stockProducts = [
-    ...document.querySelectorAll("#stockProducts .stock-product")
-].map(element => ({
-    id: element.dataset.id,
-    code: element.dataset.code || "",
-    name: element.dataset.name || "",
-    lote: element.dataset.lote || ""
-}));
-
-function initializeProductSearch(row) {
-
-    const input = row.querySelector(".product-search-input");
-    const hiddenId = row.querySelector(".product-id");
-    const results = row.querySelector(".product-results");
-    const selected = row.querySelector(".selected-product");
-
-    input.addEventListener("input", () => {
-
-        const query = input.value.trim().toLowerCase();
-
-        hiddenId.value = "";
-        selected.textContent = "";
-        results.innerHTML = "";
-
-        if (query.length < 2) {
-            results.hidden = true;
-            return;
-        }
-
-        const matches = stockProducts
-            .filter(product =>
-                product.code.toLowerCase().includes(query) ||
-                product.name.toLowerCase().includes(query)
-            )
-            .slice(0, 15);
-
-        matches.forEach(product => {
-
-            const option = document.createElement("div");
-
-            option.className = "product-result";
-
-            // Mostrar exclusivamente código y nombre.
-            option.textContent = `${product.code} - ${product.name}`;
-
-            option.addEventListener("click", () => {
-
-                hiddenId.value = product.id;
-
-                input.value = `${product.code} - ${product.name}`;
-
-                selected.textContent = "Producto seleccionado";
-
-                results.hidden = true;
-
-                const loteInput = row.querySelector(".lote-input");
-
-                if (loteInput) {
-                    loteInput.value = product.lote;
-                }
-
-            });
-
-            results.appendChild(option);
-
-        });
-
-        if (matches.length === 0) {
-
-            const empty = document.createElement("div");
-
-            empty.className = "product-result";
-            empty.textContent = "No se encontraron productos.";
-
-            results.appendChild(empty);
-
-        }
-
-        results.hidden = false;
-
-    });
-
-    document.addEventListener("click", event => {
-
-        if (!row.contains(event.target)) {
-            results.hidden = true;
-        }
-
-    });
-
-}

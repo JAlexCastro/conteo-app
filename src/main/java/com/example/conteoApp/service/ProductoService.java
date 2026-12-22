@@ -84,19 +84,19 @@ public class ProductoService {
             return listar();
         }
 
-        String criterio = texto.trim().toLowerCase();
+        String criterio = texto.trim().toLowerCase(java.util.Locale.ROOT);
 
         return productos.values()
                 .stream()
                 .filter(producto ->
                         producto.getCodigo() != null
                                 && producto.getCodigo()
-                                .toLowerCase()
+                                .toLowerCase(java.util.Locale.ROOT)
                                 .contains(criterio)
                                 ||
                                 producto.getNombre() != null
                                         && producto.getNombre()
-                                        .toLowerCase()
+                                        .toLowerCase(java.util.Locale.ROOT)
                                         .contains(criterio)
                 )
                 .toList();

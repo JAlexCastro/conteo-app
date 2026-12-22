@@ -44,7 +44,7 @@ public class InventarioService {
      * Crea un inventario utilizando una fotografía del Stock Actual.
      * Cada registro de stock se conserva como una línea independiente.
      */
-    public Inventario crearInventario(String nombre) {
+    public synchronized Inventario crearInventario(String nombre) {
 
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -85,11 +85,11 @@ public class InventarioService {
         return inventario;
     }
 
-    public List<Inventario> listarInventarios() {
+    public synchronized List<Inventario> listarInventarios() {
         return new ArrayList<>(inventarios.values());
     }
 
-    public Inventario obtenerInventario(Long id) {
+    public synchronized Inventario obtenerInventario(Long id) {
 
         Inventario inventario = inventarios.get(id);
 
@@ -105,7 +105,7 @@ public class InventarioService {
     /**
      * Registra un conteo físico dentro de un inventario.
      */
-    public RegistroConteo registrarConteo(
+    public synchronized RegistroConteo registrarConteo(
             Long idInventario,
             RegistroConteo registro) {
 
@@ -372,7 +372,7 @@ public class InventarioService {
         }
     }
 
-    public Inventario cerrarInventario(Long idInventario) {
+    public synchronized Inventario cerrarInventario(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
 
@@ -396,7 +396,7 @@ public class InventarioService {
     /**
      * Calcula el porcentaje de ubicaciones que ya tienen un conteo.
      */
-    public double calcularAvance(Long idInventario) {
+    public synchronized double calcularAvance(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
 
@@ -431,10 +431,10 @@ public class InventarioService {
 
         int ubicacionesContadas = inventario.getRegistros().size();
 
-        return (ubicacionesContadas * 100.0) / totalUbicaciones;
+        return Math.min(100.0, (ubicacionesContadas * 100.0) / totalUbicaciones);
     }
 
-    public void eliminarInventario(Long idInventario) {
+    public synchronized void eliminarInventario(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
 
