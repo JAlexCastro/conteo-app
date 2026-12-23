@@ -9,6 +9,7 @@ import com.example.conteoApp.model.Rack;
 import com.example.conteoApp.model.RegistroConteo;
 import com.example.conteoApp.model.StockItem;
 import com.example.conteoApp.model.Ubicacion;
+import com.example.conteoApp.exception.UbicacionYaContadaException;
 
 import org.springframework.stereotype.Service;
 
@@ -107,7 +108,8 @@ public class InventarioService {
      */
     public synchronized RegistroConteo registrarConteo(
             Long idInventario,
-            RegistroConteo registro) {
+            RegistroConteo registro,
+            boolean actualizarExistente) {
 
         Inventario inventario = obtenerInventario(idInventario);
 
@@ -116,9 +118,9 @@ public class InventarioService {
         validarUbicacion(registro);
         validarDetalles(inventario, registro);
 
-        boolean ubicacionRegistrada = inventario.getRegistros()
+        RegistroConteo existente = inventario.getRegistros()
                 .stream()
-                .anyMatch(r ->
+                .filter(r ->
                         Objects.equals(
                                 r.getBodegaId(),
                                 registro.getBodegaId()
@@ -139,12 +141,17 @@ public class InventarioService {
                                 r.getPosicion(),
                                 registro.getPosicion()
                         )
-                );
+                )
+                .findFirst()
+                .orElse(null);
 
-        if (ubicacionRegistrada) {
-            throw new IllegalArgumentException(
-                    "Esta ubicación ya tiene un conteo registrado."
-            );
+        if (existente != null) {
+            if (!actualizarExistente) {
+                throw new UbicacionYaContadaException();
+            }
+            incorporarDetalles(existente, registro);
+            existente.setFechaRegistro(LocalDateTime.now());
+            return existente;
         }
 
         registro.setId(siguienteIdRegistro++);
@@ -153,6 +160,34 @@ public class InventarioService {
         inventario.getRegistros().add(registro);
 
         return registro;
+    }
+
+    private void incorporarDetalles(RegistroConteo existente, RegistroConteo nuevo) {
+        if (existente.getDetalles() == null) {
+            existente.setDetalles(new ArrayList<>());
+        }
+
+        for (DetalleConteo detalleNuevo : nuevo.getDetalles()) {
+            DetalleConteo detalleExistente = existente.getDetalles().stream()
+                    .filter(detalle -> Objects.equals(detalle.getStockItemId(), detalleNuevo.getStockItemId()))
+                    .filter(detalle -> normalizarLote(detalle.getLote()).equals(normalizarLote(detalleNuevo.getLote())))
+                    .findFirst()
+                    .orElse(null);
+
+            if (detalleExistente == null) {
+                existente.getDetalles().add(detalleNuevo);
+                continue;
+            }
+
+            // Al volver a contar el mismo producto/lote se conserva la última cantidad ingresada.
+            detalleExistente.setCantidadFisica(detalleNuevo.getCantidadFisica());
+            detalleExistente.setFechaVencimiento(detalleNuevo.getFechaVencimiento());
+            detalleExistente.setObservaciones(detalleNuevo.getObservaciones());
+        }
+    }
+
+    private String normalizarLote(String lote) {
+        return lote == null ? "" : lote.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
     private void validarRegistro(RegistroConteo registro) {
@@ -382,6 +417,17 @@ public class InventarioService {
         inventario.setFechaCierre(LocalDateTime.now());
 
         return inventario;
+    }
+
+    public synchronized void eliminarConteo(Long idInventario, Long idRegistro) {
+        Inventario inventario = obtenerInventario(idInventario);
+        validarInventarioAbierto(inventario);
+
+        boolean eliminado = inventario.getRegistros().removeIf(
+                registro -> Objects.equals(registro.getId(), idRegistro));
+        if (!eliminado) {
+            throw new IllegalArgumentException("El conteo ya no existe en este inventario.");
+        }
     }
 
     private void validarInventarioAbierto(Inventario inventario) {

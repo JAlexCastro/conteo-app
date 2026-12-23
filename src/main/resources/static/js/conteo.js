@@ -59,7 +59,10 @@ document.addEventListener("DOMContentLoaded", () => {
         fila.value = "";
         const data = rackData();
         if (!data) return;
-        data.querySelectorAll(".level-data").forEach(item => add(nivel, item.dataset.number, item.dataset.number));
+        const rows = [...new Set([...data.querySelectorAll(".rack-position-data")]
+            .map(item => item.dataset.row)
+            .filter(Boolean))];
+        rows.forEach(value => add(nivel, value, value));
     }
 
     function updateLevel() {
@@ -68,12 +71,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!nivel.value) return;
         const data = warehouseData();
         if (data?.dataset.racks === "true") {
-            const level = [...(rackData()?.querySelectorAll(".level-data") || [])].find(item => item.dataset.number === nivel.value);
-            if (level?.dataset.position) add(posicion, level.dataset.position, level.dataset.position);
+            const positions = [...new Set([...(rackData()?.querySelectorAll(".rack-position-data") || [])]
+                .filter(item => item.dataset.row === nivel.value)
+                .map(item => item.dataset.position)
+                .filter(Boolean))];
+            positions.forEach(value => add(posicion, value, value));
         } else {
-            data?.querySelectorAll(".warehouse-position-data").forEach(item => {
-                if (item.dataset.row === nivel.value) add(posicion, item.dataset.position, item.dataset.position);
-            });
+            const positions = [...new Set([...(data?.querySelectorAll(".warehouse-position-data") || [])]
+                .filter(item => item.dataset.row === nivel.value)
+                .map(item => item.dataset.position)
+                .filter(Boolean))];
+            positions.forEach(value => add(posicion, value, value));
         }
     }
 
@@ -151,4 +159,35 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
     updateWarehouse();
+
+    if (form.dataset.pendingBodega) {
+        bodega.value = form.dataset.pendingBodega;
+        updateWarehouse();
+
+        if (form.dataset.pendingRack) {
+            rack.value = form.dataset.pendingRack;
+            updateRack();
+        }
+
+        if (form.dataset.pendingLevel) {
+            nivel.value = form.dataset.pendingLevel;
+            updateLevel();
+        }
+
+        if (form.dataset.pendingPosition) {
+            posicion.value = form.dataset.pendingPosition;
+        }
+
+        fila.value = form.dataset.pendingRow || form.dataset.pendingLevel || "";
+    }
+
+    if (form.dataset.confirmUpdate === "true") {
+        const confirmar = window.confirm(
+            "La posición ya está contabilizada. ¿Deseas actualizar el conteo existente con los datos ingresados?"
+        );
+        if (confirmar) {
+            document.getElementById("actualizarExistente").value = "true";
+            form.requestSubmit();
+        }
+    }
 });

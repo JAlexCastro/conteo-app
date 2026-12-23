@@ -73,6 +73,9 @@
 
             </div>
 
+            <div th:if="${mensaje}" class="alert success" th:text="${mensaje}"></div>
+            <div th:if="${error}" class="alert error" role="alert" th:text="${error}"></div>
+
 
             <!-- =====================================
                  RESUMEN GENERAL
@@ -194,6 +197,15 @@
 
                 </div>
 
+                <div class="conteo-buscador">
+                    <label for="buscarConteoProducto">Buscar producto en los conteos</label>
+                    <input id="buscarConteoProducto"
+                           type="search"
+                           placeholder="Código o nombre del producto..."
+                           autocomplete="off">
+                    <span id="conteosVisibles" aria-live="polite"></span>
+                </div>
+
                 <div class="table-wrapper">
 
                     <table>
@@ -208,7 +220,7 @@
                             <th>Posición</th>
                             <th>Productos registrados</th>
                             <th>Fecha</th>
-                            <th>Detalle</th>
+                            <th>Acciones</th>
                         </tr>
 
                         </thead>
@@ -216,7 +228,8 @@
                         <tbody>
 
                         <!-- Recorre los registros de conteo -->
-                        <tr th:each="registro : ${inventario.registros}">
+                        <tr th:each="registro : ${inventario.registros}"
+                            class="registro-conteo-row">
 
                             <!-- Número de registro -->
                             <td th:text="${registro.id}">
@@ -252,10 +265,15 @@
                             </td>
 
                             <!-- Cantidad de productos registrados -->
-                            <td th:text="${registro.detalles != null
-                                ? registro.detalles.size()
-                                : 0}">
-                                0
+                            <td>
+                                <span th:text="${registro.detalles != null
+                                    ? registro.detalles.size()
+                                    : 0}">0</span>
+                                <span hidden class="registro-productos-search">
+                                <span th:each="detalle : ${registro.detalles}"
+                                      th:text="${detalle.codigoProducto + ' ' + detalle.nombreProducto + ' ' + detalle.lote}">
+                                </span>
+                                </span>
                             </td>
 
                             <!-- Fecha del registro -->
@@ -265,7 +283,6 @@
                                 -
                             </td>
 
-                            <!-- Botón para consultar los productos -->
                             <td>
 
                                 <a th:href="@{/inventarios/{id}/conteos/{registroId}/detalle(
@@ -278,6 +295,14 @@
 
                                 </a>
 
+                                <form th:if="${inventario.estado.name() == 'EN_EJECUCION'}"
+                                      th:action="@{/inventarios/{id}/conteos/{registroId}/eliminar(id=${inventario.id},registroId=${registro.id})}"
+                                      method="post"
+                                      class="form-eliminar-conteo"
+                                      onsubmit="return confirm('¿Eliminar este conteo y todos sus productos registrados?');">
+                                    <button type="submit" class="btn-danger btn-eliminar-conteo">Eliminar conteo</button>
+                                </form>
+
                             </td>
 
                         </tr>
@@ -289,6 +314,10 @@
                                 Todavía no se han realizado conteos.
                             </td>
 
+                        </tr>
+
+                        <tr id="conteosSinCoincidencias" hidden>
+                            <td colspan="8" class="empty-state">No hay conteos con productos que coincidan con la búsqueda.</td>
                         </tr>
 
                         </tbody>
@@ -362,6 +391,7 @@
 
 <!-- JavaScript general -->
 <script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/inventario-detalle.js}"></script>
 
 </body>
 </html>

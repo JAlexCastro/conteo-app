@@ -43,9 +43,20 @@
                 </a>
             </div>
 
+            <div th:if="${error}" class="alert error conteo-feedback" role="alert" th:text="${error}"></div>
+            <div th:if="${mensaje}" class="alert success conteo-feedback" role="status" th:text="${mensaje}"></div>
+
             <form method="post"
                   th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
-                  id="conteoForm">
+                  id="conteoForm"
+                  th:attr="data-confirm-update=${confirmarActualizacion},
+                           data-pending-bodega=${registro.bodegaId},
+                           data-pending-rack=${registro.rackId},
+                           data-pending-level=${registro.nivel},
+                           data-pending-position=${registro.posicion},
+                           data-pending-row=${registro.fila}">
+
+                <input type="hidden" id="actualizarExistente" name="actualizarExistente" value="false">
 
                 <!-- =========================================
                      1. UBICACIÓN DEL CONTEO
@@ -79,6 +90,7 @@
                                 <option th:each="bodega : ${bodegas}"
                                         th:value="${bodega.id}"
                                         th:text="${bodega.nombre}"
+                                        th:selected="${registro.bodegaId != null and registro.bodegaId == bodega.id}"
                                         th:attr="data-racks=${bodega.utilizaRacks}">
                                 </option>
 
@@ -152,14 +164,10 @@
                                  th:attr="data-id=${rack.id},
                                           data-code=${rack.codigo}">
 
-                                <!--
-                                    ROW y posición se obtienen
-                                    desde NivelRack.
-                                -->
-                                <span th:each="nivel : ${rack.niveles}"
-                                      class="level-data"
-                                      th:attr="data-number=${nivel.numero},
-                                               data-position=${nivel.cantidadPosiciones}">
+                                <span th:each="ubicacion : ${rack.ubicaciones}"
+                                      class="rack-position-data"
+                                      th:attr="data-row=${ubicacion.fila},
+                                               data-position=${ubicacion.posicion}">
                                 </span>
 
                             </div>
@@ -203,7 +211,8 @@
 
                     <div id="productosEncontrados">
 
-                        <div class="producto-conteo-row">
+                        <div class="producto-conteo-row"
+                             th:each="detalle, iterStat : ${registro.detalles}">
 
                             <!-- BUSCADOR DE PRODUCTOS -->
                             <div class="form-group producto-autocomplete">
@@ -213,10 +222,12 @@
                                        class="producto-buscador"
                                        placeholder="Buscar por código o nombre..."
                                        autocomplete="off"
+                                       th:value="${detalle.codigoProducto != null ? detalle.codigoProducto + ' - ' + detalle.nombreProducto : ''}"
                                        required>
 
                                 <input type="hidden"
-                                       name="detalles[0].stockItemId"
+                                       th:name="|detalles[${iterStat.index}].stockItemId|"
+                                       th:value="${detalle.stockItemId}"
                                        class="stock-item-id">
 
                                 <div class="producto-sugerencias" hidden></div>
@@ -226,7 +237,8 @@
                             <div class="form-group">
                                 <label>Lote</label>
                                 <input type="text"
-                                       name="detalles[0].lote"
+                                       th:name="|detalles[${iterStat.index}].lote|"
+                                       th:value="${detalle.lote}"
                                        placeholder="Ingresar lote"
                                        maxlength="100">
                             </div>
@@ -235,7 +247,8 @@
                             <div class="form-group">
                                 <label>Cantidad física</label>
                                 <input type="number"
-                                       name="detalles[0].cantidadFisica"
+                                       th:name="|detalles[${iterStat.index}].cantidadFisica|"
+                                       th:value="${detalle.cantidadFisica}"
                                        placeholder="0.000"
                                        min="0"
                                        step="0.001"
@@ -246,14 +259,16 @@
                             <div class="form-group">
                                 <label>Fecha de vencimiento</label>
                                 <input type="date"
-                                       name="detalles[0].fechaVencimiento">
+                                       th:name="|detalles[${iterStat.index}].fechaVencimiento|"
+                                       th:value="${detalle.fechaVencimiento}">
                             </div>
 
                             <!-- OBSERVACIONES -->
                             <div class="form-group">
                                 <label>Observaciones</label>
                                 <input type="text"
-                                       name="detalles[0].observaciones"
+                                       th:name="|detalles[${iterStat.index}].observaciones|"
+                                       th:value="${detalle.observaciones}"
                                        placeholder="Observaciones"
                                        maxlength="500">
                             </div>

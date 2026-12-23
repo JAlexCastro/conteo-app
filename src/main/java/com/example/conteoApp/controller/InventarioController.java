@@ -2,6 +2,7 @@
 package com.example.conteoApp.controller;
 
 import com.example.conteoApp.model.*;
+import com.example.conteoApp.exception.UbicacionYaContadaException;
 import com.example.conteoApp.service.BodegaService;
 import com.example.conteoApp.service.InventarioService;
 import com.example.conteoApp.service.ResumenBodegaService;
@@ -9,6 +10,7 @@ import com.example.conteoApp.service.ResumenBodegaService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -102,6 +104,15 @@ public class InventarioController {
         }
 
         model.addAttribute("inventario", inventario);
+        Object registroPendiente = model.asMap().get("registroPendiente");
+        RegistroConteo formulario = registroPendiente instanceof RegistroConteo
+                ? (RegistroConteo) registroPendiente : new RegistroConteo();
+        if (formulario.getDetalles() == null || formulario.getDetalles().isEmpty()) {
+            formulario.setDetalles(new java.util.ArrayList<>(java.util.List.of(new DetalleConteo())));
+        }
+        model.addAttribute("registro", formulario);
+        model.addAttribute("confirmarActualizacion",
+                Boolean.TRUE.equals(model.asMap().get("confirmarActualizacion")));
         model.addAttribute(
                 "bodegas",
                 bodegaService.listarBodegas()
@@ -120,11 +131,27 @@ public class InventarioController {
     @PostMapping("/{id}/conteos")
     public String registrarConteo(
             @PathVariable Long id,
-            @ModelAttribute RegistroConteo registro) {
+            @ModelAttribute RegistroConteo registro,
+            @RequestParam(defaultValue = "false") boolean actualizarExistente,
+            RedirectAttributes redirect) {
 
-        inventarioService.registrarConteo(id, registro);
-
-        return "redirect:/inventarios/" + id;
+        try {
+            inventarioService.registrarConteo(id, registro, actualizarExistente);
+            redirect.addFlashAttribute("mensaje", actualizarExistente
+                    ? "Conteo actualizado correctamente."
+                    : "Conteo registrado correctamente.");
+            return "redirect:/inventarios/" + id;
+        } catch (UbicacionYaContadaException ex) {
+            redirect.addFlashAttribute("registroPendiente", registro);
+            redirect.addFlashAttribute("confirmarActualizacion", true);
+            redirect.addFlashAttribute("mensaje", ex.getMessage());
+            return "redirect:/inventarios/" + id + "/conteo";
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("registroPendiente", registro);
+            redirect.addFlashAttribute("confirmarActualizacion", false);
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/inventarios/" + id + "/conteo";
+        }
     }
 
     @PostMapping("/{id}/cerrar")
@@ -132,6 +159,16 @@ public class InventarioController {
 
         inventarioService.cerrarInventario(id);
 
+        return "redirect:/inventarios/" + id;
+    }
+
+    @PostMapping("/{id}/conteos/{registroId}/eliminar")
+    public String eliminarConteo(
+            @PathVariable Long id,
+            @PathVariable Long registroId,
+            RedirectAttributes redirect) {
+        inventarioService.eliminarConteo(id, registroId);
+        redirect.addFlashAttribute("mensaje", "Conteo eliminado correctamente.");
         return "redirect:/inventarios/" + id;
     }
 

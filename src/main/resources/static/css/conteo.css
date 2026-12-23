@@ -21,6 +21,23 @@
     margin-bottom: 18px;
 }
 
+.conteo-feedback {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.conteo-feedback.error {
+    background: #fff0f0;
+    color: #a92323;
+}
+
+.conteo-feedback.success {
+    background: #e8f7ee;
+    color: #18733c;
+}
+
 .section-heading {
     margin-bottom: 22px;
 }
