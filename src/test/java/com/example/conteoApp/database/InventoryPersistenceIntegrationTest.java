@@ -61,6 +61,9 @@ class InventoryPersistenceIntegrationTest {
         RegistroConteo registro = new RegistroConteo();
         registro.setId(9999L); // un ID de formulario nunca puede convertirse en una entidad detached
         registro.setBodegaId(savedBodega.getId());
+        registro.setNivel("");
+        registro.setFila("");
+        registro.setPosicion("");
         registro.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, new BigDecimal("4"), null, null))));
         registro.getDetalles().get(0).setStockItemId(stock.getId());

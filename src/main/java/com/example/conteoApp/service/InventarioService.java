@@ -110,6 +110,7 @@ public class InventarioService {
         // El formulario no es propietario del ID JPA; siempre se crea/actualiza
         // usando la entidad administrada por el repositorio y nunca un ID enviado.
         registro.setId(null);
+        normalizarCamposUbicacion(registro);
         validarUbicacion(registro);
         validarDetalles(inventario, registro);
 
@@ -207,6 +208,16 @@ public class InventarioService {
                     "Debe agregar al menos un producto al conteo."
             );
         }
+    }
+
+    private void normalizarCamposUbicacion(RegistroConteo registro) {
+        registro.setNivel(textoONulo(registro.getNivel()));
+        registro.setFila(textoONulo(registro.getFila()));
+        registro.setPosicion(textoONulo(registro.getPosicion()));
+    }
+
+    private String textoONulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     /**
