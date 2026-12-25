@@ -8,6 +8,7 @@ import com.example.conteoApp.service.InventarioService;
 import com.example.conteoApp.service.ResumenBodegaService;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.dao.DataAccessException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -150,6 +151,11 @@ public class InventarioController {
             redirect.addFlashAttribute("registroPendiente", registro);
             redirect.addFlashAttribute("confirmarActualizacion", false);
             redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/inventarios/" + id + "/conteo";
+        } catch (DataAccessException ex) {
+            redirect.addFlashAttribute("registroPendiente", registro);
+            redirect.addFlashAttribute("confirmarActualizacion", false);
+            redirect.addFlashAttribute("error", "No se pudo guardar el conteo porque los datos cambiaron. Recarga el inventario y vuelve a intentarlo.");
             return "redirect:/inventarios/" + id + "/conteo";
         }
     }

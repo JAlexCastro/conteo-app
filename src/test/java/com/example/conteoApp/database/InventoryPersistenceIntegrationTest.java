@@ -59,11 +59,13 @@ class InventoryPersistenceIntegrationTest {
         assertEquals(1, inventarioService.obtenerInventario(inventario.getId()).getStockInicial().size());
 
         RegistroConteo registro = new RegistroConteo();
+        registro.setId(9999L); // un ID de formulario nunca puede convertirse en una entidad detached
         registro.setBodegaId(savedBodega.getId());
         registro.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, new BigDecimal("4"), null, null))));
         registro.getDetalles().get(0).setStockItemId(stock.getId());
-        inventarioService.registrarConteo(inventario.getId(), registro, false);
+        RegistroConteo guardado = inventarioService.registrarConteo(inventario.getId(), registro, false);
+        assertNotEquals(9999L, guardado.getId());
 
         RegistroConteo actualizacion = new RegistroConteo();
         actualizacion.setBodegaId(savedBodega.getId());

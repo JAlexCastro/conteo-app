@@ -107,6 +107,9 @@ public class InventarioService {
 
         validarInventarioAbierto(inventario);
         validarRegistro(registro);
+        // El formulario no es propietario del ID JPA; siempre se crea/actualiza
+        // usando la entidad administrada por el repositorio y nunca un ID enviado.
+        registro.setId(null);
         validarUbicacion(registro);
         validarDetalles(inventario, registro);
 
