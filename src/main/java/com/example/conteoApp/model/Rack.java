@@ -3,13 +3,26 @@ package com.example.conteoApp.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "rack")
 public class Rack {
 
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(nullable = false, length = 120)
     private String codigo;
+    @Version
+    private long version;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "bodega_id", nullable = false)
+    private Bodega bodega;
+
+    @Transient
     private List<NivelRack> niveles = new ArrayList<>();
+    @OneToMany(mappedBy = "rack", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Ubicacion> ubicaciones = new ArrayList<>();
 
     public Rack() {
@@ -34,6 +47,16 @@ public class Rack {
 
     public void setCodigo(String codigo) {
         this.codigo = codigo;
+    }
+
+    public Bodega getBodega() { return bodega; }
+    public void setBodega(Bodega bodega) { this.bodega = bodega; }
+
+    @PostLoad
+    private void reconstruirNiveles() {
+        niveles = ubicaciones == null ? new ArrayList<>() : ubicaciones.stream()
+                .map(u -> new NivelRack(u.getFila(), u.getPosicion()))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
     public List<NivelRack> getNiveles() {

@@ -73,6 +73,8 @@ public class JpaStockPersistenceAdapter implements StockPersistencePort {
 
     private StockItem toDomain(StockRecordEntity entity) {
         ProductoEntity p = entity.getProducto();
-        return new StockItem(entity.getId(), p.getCodigo(), p.getNombre(), p.getFormato(), entity.getCantidad(), entity.getBodega(), entity.getLote(), entity.getUbicacion());
+        StockItem item = new StockItem(entity.getId(), p.getCodigo(), p.getNombre(), p.getFormato(), entity.getCantidad(), entity.getBodega(), entity.getLote(), entity.getUbicacion());
+        item.setProductoId(p.getId());
+        return item;
     }
 }

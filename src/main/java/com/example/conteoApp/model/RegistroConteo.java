@@ -4,25 +4,46 @@ package com.example.conteoApp.model;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "conteo")
 public class RegistroConteo {
 
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "inventario_id", nullable = false)
+    private Inventario inventario;
+
+    @Column(name = "bodega_id", nullable = false)
     private Long bodegaId;
+    @Column(name = "rack_id")
     private Long rackId;
 
+    @Column(length = 120)
     private String nivel;
+    @Column(length = 120)
     private String fila;
+    @Column(length = 120)
     private String posicion;
 
+    @Column(name = "equipo", length = 200)
     private String responsableRegistro;
+    @Column(name = "integrante_uno", length = 500)
     private String integranteUno;
+    @Column(name = "integrante_dos", length = 500)
     private String integranteDos;
 
+    @Column(name = "fecha_registro", nullable = false)
     private LocalDateTime fechaRegistro;
 
+    @OneToMany(mappedBy = "conteo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<DetalleConteo> detalles = new ArrayList<>();
+
+    @Version
+    private long version;
 
     public RegistroConteo() {
         this.fechaRegistro = LocalDateTime.now();
@@ -31,6 +52,8 @@ public class RegistroConteo {
     public Long getId() {
         return id;
     }
+    public Inventario getInventario() { return inventario; }
+    public void setInventario(Inventario inventario) { this.inventario = inventario; }
 
     public void setId(Long id) {
         this.id = id;

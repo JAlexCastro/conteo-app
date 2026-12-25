@@ -5,30 +5,33 @@ import com.example.conteoApp.model.Bodega;
 import com.example.conteoApp.model.Rack;
 import com.example.conteoApp.model.NivelRack;
 import com.example.conteoApp.model.Ubicacion;
+import com.example.conteoApp.repository.BodegaJpaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
 @Service
+@Transactional
 public class BodegaService {
 
-    private final Map<Long, Bodega> bodegas = new LinkedHashMap<>();
+    private final BodegaJpaRepository bodegaRepository;
 
-    private Long siguienteIdBodega = 1L;
-    private Long siguienteIdRack = 1L;
-    private Long siguienteIdUbicacion = 1L;
+    public BodegaService(BodegaJpaRepository bodegaRepository) {
+        this.bodegaRepository = bodegaRepository;
+    }
 
     // =================================
     // GESTION DE BODEGAS
     // =================================
 
     public synchronized List<Bodega> listarBodegas() {
-        return new ArrayList<>(bodegas.values());
+        return bodegaRepository.findAll();
     }
 
     public synchronized Bodega obtenerBodega(Long id) {
-        return bodegas.get(id);
+        return id == null ? null : bodegaRepository.findById(id).orElse(null);
     }
 
     /**
@@ -92,16 +95,14 @@ public class BodegaService {
             }
         }
 
-        // La validación terminó. Ahora se reemplaza la lista central.
-        bodegas.clear();
-
-        siguienteIdBodega = 1L;
-        siguienteIdRack = 1L;
-        siguienteIdUbicacion = 1L;
+        if (bodegaRepository.findAll().stream().anyMatch(b -> bodegaRepository.contarConteosBodega(b.getId()) > 0)) {
+            throw new IllegalArgumentException("No se pueden reemplazar las bodegas porque hay conteos vinculados a sus ubicaciones.");
+        }
+        bodegaRepository.deleteAll();
 
         for (Bodega bodega : nuevasBodegas) {
 
-            bodega.setId(siguienteIdBodega++);
+            bodega.setId(null);
             bodega.setNombre(bodega.getNombre().trim());
             bodega.setUtilizaRacks(true);
             bodega.setDescripcion(
@@ -115,7 +116,8 @@ public class BodegaService {
 
             for (Rack rack : bodega.getRacks()) {
 
-                rack.setId(siguienteIdRack++);
+                rack.setId(null);
+                rack.setBodega(bodega);
                 rack.setCodigo(rack.getCodigo().trim());
 
                 if (rack.getNiveles() == null) {
@@ -123,12 +125,14 @@ public class BodegaService {
                 }
 
                 for (Ubicacion ubicacion : rack.getUbicaciones()) {
-                    ubicacion.setId(siguienteIdUbicacion++);
+                    ubicacion.setId(null);
+                    ubicacion.setRack(rack);
+                    ubicacion.setBodega(null);
                 }
             }
-
-            bodegas.put(bodega.getId(), bodega);
+            bodega.getUbicaciones().forEach(u -> { u.setId(null); u.setBodega(bodega); u.setRack(null); });
         }
+        bodegaRepository.saveAll(nuevasBodegas);
     }
 
     public synchronized Bodega guardarBodega(Bodega bodega) {
@@ -136,8 +140,6 @@ public class BodegaService {
         validarBodega(bodega);
 
         if (bodega.getId() == null) {
-
-            bodega.setId(siguienteIdBodega++);
 
             if (bodega.getRacks() == null) {
                 bodega.setRacks(new ArrayList<>());
@@ -147,12 +149,10 @@ public class BodegaService {
                 bodega.setUbicaciones(new ArrayList<>());
             }
 
-            bodegas.put(bodega.getId(), bodega);
-
-            return bodega;
+            return bodegaRepository.save(bodega);
         }
 
-        Bodega existente = bodegas.get(bodega.getId());
+        Bodega existente = obtenerBodega(bodega.getId());
 
         if (existente == null) {
             throw new IllegalArgumentException("La bodega no existe.");
@@ -168,7 +168,7 @@ public class BodegaService {
         existente.setDescripcion(bodega.getDescripcion());
         existente.setUtilizaRacks(bodega.isUtilizaRacks());
 
-        return existente;
+        return bodegaRepository.save(existente);
     }
 
 
@@ -180,6 +180,9 @@ public class BodegaService {
             throw new IllegalArgumentException("La bodega no existe.");
         }
 
+        if (bodegaRepository.contarConteosBodega(id) > 0) {
+            throw new IllegalArgumentException("No se puede eliminar la bodega porque tiene conteos registrados.");
+        }
         // Eliminar todos los racks y sus ubicaciones asociadas.
         if (bodega.getRacks() != null) {
             bodega.getRacks().clear();
@@ -191,7 +194,7 @@ public class BodegaService {
         }
 
         // Eliminar la bodega de la lista central.
-        bodegas.remove(id);
+        bodegaRepository.delete(bodega);
     }
 
 
@@ -239,8 +242,8 @@ public class BodegaService {
 
         if (rack.getId() == null) {
 
-            rack.setId(siguienteIdRack++);
             rack.setCodigo(codigo);
+            rack.setBodega(bodega);
 
             if (rack.getUbicaciones() == null) {
                 rack.setUbicaciones(new ArrayList<>());
@@ -252,17 +255,14 @@ public class BodegaService {
                 String fila = nivel.getNumero().trim();
                 String posicion = nivel.getCantidadPosiciones().trim();
 
-                Ubicacion ubicacion = new Ubicacion(
-                        siguienteIdUbicacion++,
-                        fila,
-                        posicion
-                );
+                Ubicacion ubicacion = new Ubicacion(null, fila, posicion);
+                ubicacion.setRack(rack);
 
                 rack.getUbicaciones().add(ubicacion);
             }
 
             bodega.getRacks().add(rack);
-
+            bodegaRepository.save(bodega);
             return rack;
         }
 
@@ -311,11 +311,8 @@ public class BodegaService {
             } else {
 
                 // Registrar nueva combinación
-                Ubicacion nuevaUbicacion = new Ubicacion(
-                        siguienteIdUbicacion++,
-                        fila,
-                        posicion
-                );
+                Ubicacion nuevaUbicacion = new Ubicacion(null, fila, posicion);
+                nuevaUbicacion.setRack(existente);
 
                 ubicacionesActualizadas.add(nuevaUbicacion);
             }
@@ -330,7 +327,15 @@ public class BodegaService {
 
         // Reemplazar las ubicaciones con las del formulario
         // Las combinaciones eliminadas dejan de existir
+        for (Ubicacion anterior : ubicacionesAnteriores) {
+            boolean permanece = ubicacionesActualizadas.stream().anyMatch(u -> Objects.equals(u.getId(), anterior.getId()));
+            if (!permanece && bodegaRepository.contarConteosUbicacionRack(idBodega, existente.getId(), anterior.getFila(), anterior.getPosicion()) > 0) {
+                throw new IllegalArgumentException("No se puede quitar una ubicación que ya tiene un conteo registrado.");
+            }
+        }
         existente.setUbicaciones(ubicacionesActualizadas);
+        existente.getUbicaciones().forEach(u -> u.setRack(existente));
+        bodegaRepository.save(bodega);
 
         return existente;
     }
@@ -362,6 +367,9 @@ public class BodegaService {
         if (rack == null) {
             throw new IllegalArgumentException("El rack no existe.");
         }
+        if (bodegaRepository.contarConteosRack(idRack) > 0) {
+            throw new IllegalArgumentException("No se puede eliminar el rack porque tiene conteos registrados.");
+        }
 
         // Eliminar todas las ubicaciones del rack.
         if (rack.getUbicaciones() != null) {
@@ -375,6 +383,7 @@ public class BodegaService {
 
         // Eliminar el rack de la bodega.
         bodega.getRacks().remove(rack);
+        bodegaRepository.save(bodega);
     }
 
 
@@ -405,8 +414,11 @@ public class BodegaService {
 
         validarUbicacionDuplicada(bodega.getUbicaciones(), ubicacion);
 
-        ubicacion.setId(siguienteIdUbicacion++);
+        ubicacion.setId(null);
+        ubicacion.setBodega(bodega);
+        ubicacion.setRack(null);
         bodega.getUbicaciones().add(ubicacion);
+        bodegaRepository.save(bodega);
 
         return ubicacion;
     }
@@ -421,12 +433,16 @@ public class BodegaService {
             throw new IllegalArgumentException("La bodega no existe.");
         }
 
-        boolean eliminado = bodega.getUbicaciones()
-                .removeIf(u -> Objects.equals(u.getId(), idUbicacion));
+        Ubicacion objetivo = bodega.getUbicaciones().stream().filter(u -> Objects.equals(u.getId(), idUbicacion)).findFirst().orElse(null);
+        if (objetivo != null && bodegaRepository.contarConteosUbicacionDirecta(idBodega, objetivo.getFila(), objetivo.getPosicion()) > 0) {
+            throw new IllegalArgumentException("No se puede eliminar una ubicación que ya tiene un conteo registrado.");
+        }
+        boolean eliminado = bodega.getUbicaciones().removeIf(u -> Objects.equals(u.getId(), idUbicacion));
 
         if (!eliminado) {
             throw new IllegalArgumentException("La ubicación no existe.");
         }
+        bodegaRepository.save(bodega);
     }
 
     // =================================
@@ -464,8 +480,11 @@ public class BodegaService {
 
         validarUbicacionDuplicada(rack.getUbicaciones(), ubicacion);
 
-        ubicacion.setId(siguienteIdUbicacion++);
+        ubicacion.setId(null);
+        ubicacion.setBodega(null);
+        ubicacion.setRack(rack);
         rack.getUbicaciones().add(ubicacion);
+        bodegaRepository.save(bodega);
 
         return ubicacion;
     }
@@ -487,12 +506,16 @@ public class BodegaService {
             throw new IllegalArgumentException("El rack no existe.");
         }
 
-        boolean eliminado = rack.getUbicaciones()
-                .removeIf(u -> Objects.equals(u.getId(), idUbicacion));
+        Ubicacion objetivo = rack.getUbicaciones().stream().filter(u -> Objects.equals(u.getId(), idUbicacion)).findFirst().orElse(null);
+        if (objetivo != null && bodegaRepository.contarConteosUbicacionRack(idBodega, idRack, objetivo.getFila(), objetivo.getPosicion()) > 0) {
+            throw new IllegalArgumentException("No se puede eliminar una ubicación que ya tiene un conteo registrado.");
+        }
+        boolean eliminado = rack.getUbicaciones().removeIf(u -> Objects.equals(u.getId(), idUbicacion));
 
         if (!eliminado) {
             throw new IllegalArgumentException("La ubicación no existe.");
         }
+        bodegaRepository.save(bodega);
     }
 
     // =================================
@@ -514,7 +537,7 @@ public class BodegaService {
 
         String nombre = bodega.getNombre().trim();
 
-        boolean duplicado = bodegas.values().stream()
+        boolean duplicado = bodegaRepository.findAll().stream()
                 .anyMatch(b ->
                         b.getNombre().equalsIgnoreCase(nombre)
                                 && !Objects.equals(b.getId(), bodega.getId()));

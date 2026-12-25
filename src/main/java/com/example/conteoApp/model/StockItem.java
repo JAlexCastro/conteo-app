@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 public class StockItem {
 
     private Long id;
+    private Long productoId;
     private String codigoProducto;
     private String nombreProducto;
     private Formato formato;
@@ -42,6 +43,8 @@ public class StockItem {
     public Long getId() {
         return id;
     }
+    public Long getProductoId() { return productoId; }
+    public void setProductoId(Long productoId) { this.productoId = productoId; }
 
     public void setId(Long id) {
         this.id = id;

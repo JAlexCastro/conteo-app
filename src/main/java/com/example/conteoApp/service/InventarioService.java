@@ -10,35 +10,33 @@ import com.example.conteoApp.model.RegistroConteo;
 import com.example.conteoApp.model.StockItem;
 import com.example.conteoApp.model.Ubicacion;
 import com.example.conteoApp.exception.UbicacionYaContadaException;
+import com.example.conteoApp.repository.InventarioJpaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 @Service
+@Transactional
 public class InventarioService {
-
-    private final Map<Long, Inventario> inventarios =
-            new LinkedHashMap<>();
-
-    private Long siguienteId = 1L;
-    private Long siguienteIdRegistro = 1L;
 
     private final StockService stockService;
     private final BodegaService bodegaService;
+    private final InventarioJpaRepository inventarioRepository;
 
     public InventarioService(
             StockService stockService,
-            BodegaService bodegaService) {
+            BodegaService bodegaService,
+            InventarioJpaRepository inventarioRepository) {
 
         this.stockService = stockService;
         this.bodegaService = bodegaService;
+        this.inventarioRepository = inventarioRepository;
     }
 
     /**
@@ -53,6 +51,11 @@ public class InventarioService {
             );
         }
 
+        Inventario inventario = new Inventario();
+        inventario.setNombre(nombre.trim());
+        inventario.setFechaCreacion(LocalDateTime.now());
+        inventario.setFechaInicio(LocalDateTime.now());
+        inventario.setEstado(EstadoInventario.EN_EJECUCION);
         List<ProductoSnapshot> stockInicial = new ArrayList<>();
 
         for (StockItem item : stockService.listar()) {
@@ -67,39 +70,28 @@ public class InventarioService {
                     item.getLote(),
                     item.getUbicacion()
             );
+            if (item.getProductoId() == null) {
+                throw new IllegalStateException("El producto del stock no tiene identidad persistida.");
+            }
+            snapshot.setProductoId(item.getProductoId());
+            snapshot.setInventario(inventario);
 
             stockInicial.add(snapshot);
         }
 
-        Inventario inventario = new Inventario();
-
-        inventario.setId(siguienteId++);
-        inventario.setNombre(nombre.trim());
-        inventario.setFechaCreacion(LocalDateTime.now());
-        inventario.setFechaInicio(LocalDateTime.now());
-        inventario.setEstado(EstadoInventario.EN_EJECUCION);
         inventario.setStockInicial(stockInicial);
         inventario.setRegistros(new ArrayList<>());
-
-        inventarios.put(inventario.getId(), inventario);
-
-        return inventario;
+        return inventarioRepository.save(inventario);
     }
 
     public synchronized List<Inventario> listarInventarios() {
-        return new ArrayList<>(inventarios.values());
+        return inventarioRepository.findAll();
     }
 
     public synchronized Inventario obtenerInventario(Long id) {
 
-        Inventario inventario = inventarios.get(id);
-
-        if (inventario == null) {
-            throw new IllegalArgumentException(
-                    "Inventario no encontrado."
-            );
-        }
-
+        Inventario inventario = inventarioRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
+        hidratarDetalles(inventario);
         return inventario;
     }
 
@@ -151,13 +143,16 @@ public class InventarioService {
             }
             incorporarDetalles(existente, registro);
             existente.setFechaRegistro(LocalDateTime.now());
+            inventarioRepository.save(inventario);
             return existente;
         }
 
-        registro.setId(siguienteIdRegistro++);
         registro.setFechaRegistro(LocalDateTime.now());
+        registro.setInventario(inventario);
+        registro.getDetalles().forEach(detalle -> detalle.setConteo(registro));
 
         inventario.getRegistros().add(registro);
+        inventarioRepository.save(inventario);
 
         return registro;
     }
@@ -175,6 +170,7 @@ public class InventarioService {
                     .orElse(null);
 
             if (detalleExistente == null) {
+                detalleNuevo.setConteo(existente);
                 existente.getDetalles().add(detalleNuevo);
                 continue;
             }
@@ -404,6 +400,7 @@ public class InventarioService {
             detalle.setNombreProducto(producto.getNombre());
             detalle.setFormato(producto.getFormato());
             detalle.setLote(producto.getLote());
+            detalle.setSnapshotId(producto.getId());
         }
     }
 
@@ -415,7 +412,7 @@ public class InventarioService {
 
         inventario.setEstado(EstadoInventario.CERRADO);
         inventario.setFechaCierre(LocalDateTime.now());
-
+        inventarioRepository.save(inventario);
         return inventario;
     }
 
@@ -428,6 +425,7 @@ public class InventarioService {
         if (!eliminado) {
             throw new IllegalArgumentException("El conteo ya no existe en este inventario.");
         }
+        inventarioRepository.save(inventario);
     }
 
     private void validarInventarioAbierto(Inventario inventario) {
@@ -486,6 +484,24 @@ public class InventarioService {
 
         validarInventarioAbierto(inventario);
 
-        inventarios.remove(idInventario);
+        inventarioRepository.delete(inventario);
+    }
+
+    private void hidratarDetalles(Inventario inventario) {
+        if (inventario.getRegistros() == null || inventario.getStockInicial() == null) return;
+        for (RegistroConteo registro : inventario.getRegistros()) {
+            if (registro.getDetalles() == null) continue;
+            for (DetalleConteo detalle : registro.getDetalles()) {
+                ProductoSnapshot snapshot = inventario.getStockInicial().stream()
+                        .filter(item -> Objects.equals(item.getId(), detalle.getSnapshotId()))
+                        .findFirst().orElse(null);
+                if (snapshot != null) {
+                    detalle.setStockItemId(snapshot.getStockItemId());
+                    detalle.setCodigoProducto(snapshot.getCodigo());
+                    detalle.setNombreProducto(snapshot.getNombre());
+                    detalle.setFormato(snapshot.getFormato());
+                }
+            }
+        }
     }
 }

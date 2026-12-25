@@ -43,14 +43,15 @@ Los resúmenes y comparaciones se calculan desde stock, snapshots y conteos. No 
 - Maven mantiene Java 17 y agrega JPA, Bean Validation, PostgreSQL, Flyway y Testcontainers.
 - `compose.yaml`, `.env.example` y `application.properties` definen PostgreSQL 17, el puerto 5433, Hikari, `ddl-auto=validate` y configuración por variables. `.env` se ignora en Git.
 - Flyway V1 crea el modelo relacional y V2 agrega el control de concurrencia optimista del catálogo.
-- `StockService` ya no usa mapas: delega por un puerto a un adaptador JPA. Las líneas de stock mantienen ID independiente y pueden compartir código de producto.
-- La entidad de producto y las líneas de stock tienen `@Version` para evitar sobrescrituras concurrentes silenciosas.
-- Testcontainers cubre migración y persistencia de líneas con código repetido.
+- `StockService`, `BodegaService` e `InventarioService` ya no mantienen mapas en memoria. Stock usa un puerto/adaptador JPA; bodegas, racks, ubicaciones, inventarios, snapshots, conteos y detalles se guardan con entidades JPA y repositorios.
+- Producto, líneas de stock, bodegas, racks, inventarios y conteos tienen control optimista de concurrencia mediante `@Version`.
+- Las migraciones V3/V4 completan integrantes del conteo y control de versión de bodegas/racks.
+- Testcontainers verifica migración, relaciones de bodega/rack, snapshot, cantidad física persistida y líneas de stock con código repetido.
 
-Se verificó `mvnw compile`, `mvnw test` con Testcontainers/PostgreSQL 17.12 y el arranque local contra `localhost:5433`; Flyway aplicó V1/V2 y Hibernate validó las entidades de Producto/Stock.
+Se verificó `mvnw test` con Testcontainers/PostgreSQL 17.12; Flyway aplicó V1–V4 y Hibernate validó las entidades. Las pruebas guardan y recuperan bodegas/racks, stock, inventarios, snapshots y conteos desde PostgreSQL.
 
 ### Pendiente antes de considerar terminada la migración
 
-`BodegaService` e `InventarioService` siguen manteniendo estado en memoria. Aunque sus tablas y relaciones ya existen, todavía no se usan desde los casos de uso ni se han migrado los controladores a DTOs. Por eso no debe usarse todavía como persistencia integral: bodegas, inventarios y conteos se perderían al reiniciar. La siguiente etapa es migrar esos agregados, empezando por bodegas y ubicaciones, y luego inventarios/snapshots/conteos dentro de transacciones. Las rutas y formularios deben conservarse durante esa migración.
+Los controladores todavía enlazan algunos modelos JPA directamente en formularios; la separación completa con DTOs/Mapper y la reorganización de vistas por módulo quedan como refactor posterior. Los datos guardados antes de aplicar la migración no existen fuera de la memoria del proceso y no hay fuente histórica que permita recuperarlos.
 
 Las credenciales se leen desde variables de entorno o un `.env` local ignorado por Git; `.env.example` solo lleva valores de ejemplo. El contenido histórico almacenado solo en memoria no tiene fuente disponible para migración automática.

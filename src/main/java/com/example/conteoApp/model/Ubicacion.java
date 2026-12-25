@@ -1,11 +1,24 @@
 
 package com.example.conteoApp.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "ubicacion")
 public class Ubicacion {
 
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(nullable = false, length = 120)
     private String fila;
+    @Column(nullable = false, length = 120)
     private String posicion;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bodega_id")
+    private Bodega bodega;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rack_id")
+    private Rack rack;
 
     public Ubicacion() {
     }
@@ -39,4 +52,9 @@ public class Ubicacion {
     public void setPosicion(String posicion) {
         this.posicion = posicion;
     }
+
+    public Bodega getBodega() { return bodega; }
+    public void setBodega(Bodega bodega) { this.bodega = bodega; }
+    public Rack getRack() { return rack; }
+    public void setRack(Rack rack) { this.rack = rack; }
 }

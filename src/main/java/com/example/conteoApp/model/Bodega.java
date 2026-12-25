@@ -3,15 +3,26 @@ package com.example.conteoApp.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "bodega")
 public class Bodega {
 
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(nullable = false, unique = true, length = 200)
     private String nombre;
+    @Column(length = 1000)
     private String descripcion;
+    @Column(name = "utiliza_racks", nullable = false)
     private boolean utilizaRacks;
+    @Version
+    private long version;
 
+    @OneToMany(mappedBy = "bodega", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Rack> racks = new ArrayList<>();
+    @OneToMany(mappedBy = "bodega", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Ubicacion> ubicaciones = new ArrayList<>();
 
     public Bodega() {

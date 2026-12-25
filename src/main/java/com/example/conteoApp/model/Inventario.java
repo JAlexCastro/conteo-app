@@ -3,22 +3,41 @@ package com.example.conteoApp.model;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
+@Entity
+@Table(name = "inventario")
 public class Inventario {
 
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, length = 200)
     private String nombre;
 
+    @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion;
+    @Column(name = "fecha_inicio")
     private LocalDateTime fechaInicio;
+    @Column(name = "fecha_cierre")
     private LocalDateTime fechaCierre;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
     private EstadoInventario estado;
 
+    @OneToMany(mappedBy = "inventario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     private List<ProductoSnapshot> stockInicial = new ArrayList<>();
 
+    @OneToMany(mappedBy = "inventario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     private List<RegistroConteo> registros = new ArrayList<>();
+
+    @Version
+    private long version;
 
     public Inventario() {
         this.estado = EstadoInventario.EN_EJECUCION;

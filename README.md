@@ -21,7 +21,7 @@ Las pruebas de integración requieren Docker:
 
 ## Migración PostgreSQL en curso
 
-La configuración, el esquema inicial y la persistencia de Stock ya usan PostgreSQL. Los módulos Bodega e Inventario/Conteo todavía conservan almacenamiento en memoria y deben migrarse antes de considerar terminada la persistencia de la aplicación. Los datos que existían solo en memoria no se pueden recuperar ni migrar tras reiniciar el proceso.
+Stock, Bodegas/Racks/Ubicaciones e Inventarios/Snapshots/Conteos ahora usan PostgreSQL. Las migraciones Flyway V1–V4 crean y amplían el esquema. Los datos que existían solo en memoria antes de esta migración no se pueden recuperar automáticamente.
 
 ## Estado y límites conocidos
 
