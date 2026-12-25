@@ -12,7 +12,7 @@ public class ProductoSnapshot {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "inventario_id", nullable = false)
     private Inventario inventario;
-    @Column(name = "producto_id", nullable = false)
+    @Column(name = "producto_id")
     private Long productoId;
     @Column(name = "stock_item_origen_id", nullable = false)
     private Long stockItemId;

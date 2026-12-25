@@ -24,6 +24,8 @@
                    th:href="@{/stock/comparar/exportar(inventarioId=${inventarioId})}">Exportar Excel</a>
             </header>
 
+            <div class="compare-error" th:if="${error}" th:text="${error}"></div>
+
             <section class="compare-panel">
                 <form method="get" th:action="@{/stock/comparar}" class="inventory-picker">
                     <label for="inventarioId">Inventario seleccionado</label>

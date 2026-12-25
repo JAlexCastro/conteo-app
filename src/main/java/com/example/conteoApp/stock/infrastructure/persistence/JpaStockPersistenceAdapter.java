@@ -56,10 +56,21 @@ public class JpaStockPersistenceAdapter implements StockPersistencePort {
             stockRepository.save(new StockRecordEntity(producto(item), item.getCantidad(), item.getBodega(), item.getLote(), item.getUbicacion()));
         }
         stockRepository.flush();
+        productoRepository.eliminarProductosSinStock();
     }
 
-    @Override public void eliminar(Long id) { stockRepository.deleteById(id); }
-    @Override public void eliminarTodos() { stockRepository.deleteAllInBatch(); }
+    @Override
+    public void eliminar(Long id) {
+        stockRepository.deleteById(id);
+        stockRepository.flush();
+        productoRepository.eliminarProductosSinStock();
+    }
+
+    @Override
+    public void eliminarTodos() {
+        stockRepository.deleteAllInBatch();
+        productoRepository.deleteAllInBatch();
+    }
     @Override @Transactional(readOnly = true) public int totalRegistros() { return Math.toIntExact(stockRepository.count()); }
 
     private ProductoEntity producto(StockItem item) {

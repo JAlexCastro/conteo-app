@@ -38,9 +38,15 @@ public class ComparacionStockController {
     public String comparar(@RequestParam(required = false) Long inventarioId, Model model) {
         List<Inventario> inventarios = inventarioService.listarInventarios();
         model.addAttribute("inventarios", inventarios);
-        model.addAttribute("inventarioId", inventarioId);
         if (inventarioId != null) {
-            Inventario inventario = inventarioService.obtenerInventario(inventarioId);
+            Inventario inventario = inventarios.stream()
+                    .filter(item -> item.getId().equals(inventarioId))
+                    .findFirst().orElse(null);
+            if (inventario == null) {
+                model.addAttribute("error", "El inventario seleccionado ya no existe. Selecciona uno vigente.");
+                model.addAttribute("inventarioId", null);
+                return "comparar-stock";
+            }
             List<ComparacionStockItem> comparacion = comparacionService.comparar(inventarioId);
             model.addAttribute("inventario", inventario);
             model.addAttribute("comparacion", comparacion);
@@ -57,12 +63,15 @@ public class ComparacionStockController {
                     .sorted()
                     .toList());
         }
+        model.addAttribute("inventarioId", inventarioId);
         return "comparar-stock";
     }
 
     @GetMapping("/exportar")
     public ResponseEntity<byte[]> exportar(@RequestParam Long inventarioId) throws IOException {
-        Inventario inventario = inventarioService.obtenerInventario(inventarioId);
+        Inventario inventario = inventarioService.listarInventarios().stream()
+                .filter(item -> item.getId().equals(inventarioId)).findFirst().orElse(null);
+        if (inventario == null) return ResponseEntity.notFound().build();
         byte[] file = excelService.exportar(inventario.getNombre(), comparacionService.comparar(inventarioId));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,

@@ -4,6 +4,7 @@ import com.example.conteoApp.model.*;
 import com.example.conteoApp.service.BodegaService;
 import com.example.conteoApp.service.InventarioService;
 import com.example.conteoApp.service.StockService;
+import com.example.conteoApp.stock.infrastructure.persistence.ProductoJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,7 @@ class InventoryPersistenceIntegrationTest {
     @Autowired BodegaService bodegaService;
     @Autowired StockService stockService;
     @Autowired InventarioService inventarioService;
+    @Autowired ProductoJpaRepository productoRepository;
 
     @Test
     void persisteBodegaInventarioSnapshotYCantidadFisica() {
@@ -63,10 +65,22 @@ class InventoryPersistenceIntegrationTest {
         registro.getDetalles().get(0).setStockItemId(stock.getId());
         inventarioService.registrarConteo(inventario.getId(), registro, false);
 
+        RegistroConteo actualizacion = new RegistroConteo();
+        actualizacion.setBodegaId(savedBodega.getId());
+        DetalleConteo detalleActualizado = new DetalleConteo(null, null, null, null,
+                new BigDecimal("3"), null, null);
+        detalleActualizado.setStockItemId(stock.getId());
+        actualizacion.setDetalles(new ArrayList<>(List.of(detalleActualizado)));
+        inventarioService.registrarConteo(inventario.getId(), actualizacion, true);
+
         Inventario recuperado = inventarioService.obtenerInventario(inventario.getId());
         assertEquals(1, inventarioService.listarInventarios().size());
         assertEquals(1, recuperado.getRegistros().size());
-        assertEquals(0, new BigDecimal("4").compareTo(
+        assertEquals(0, new BigDecimal("3").compareTo(
                 recuperado.getRegistros().get(0).getDetalles().get(0).getCantidadFisica()));
+
+        stockService.eliminarTodos();
+        assertEquals(0, productoRepository.count());
+        assertEquals(1, inventarioService.obtenerInventario(inventario.getId()).getStockInicial().size());
     }
 }

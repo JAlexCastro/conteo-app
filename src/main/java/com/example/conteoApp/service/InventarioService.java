@@ -143,7 +143,6 @@ public class InventarioService {
             }
             incorporarDetalles(existente, registro);
             existente.setFechaRegistro(LocalDateTime.now());
-            inventarioRepository.save(inventario);
             return existente;
         }
 
@@ -152,7 +151,6 @@ public class InventarioService {
         registro.getDetalles().forEach(detalle -> detalle.setConteo(registro));
 
         inventario.getRegistros().add(registro);
-        inventarioRepository.save(inventario);
 
         return registro;
     }
@@ -412,7 +410,6 @@ public class InventarioService {
 
         inventario.setEstado(EstadoInventario.CERRADO);
         inventario.setFechaCierre(LocalDateTime.now());
-        inventarioRepository.save(inventario);
         return inventario;
     }
 
@@ -425,7 +422,6 @@ public class InventarioService {
         if (!eliminado) {
             throw new IllegalArgumentException("El conteo ya no existe en este inventario.");
         }
-        inventarioRepository.save(inventario);
     }
 
     private void validarInventarioAbierto(Inventario inventario) {
