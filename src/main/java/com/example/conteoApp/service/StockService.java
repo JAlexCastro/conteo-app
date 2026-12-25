@@ -1,158 +1,74 @@
-
 package com.example.conteoApp.service;
 
 import com.example.conteoApp.model.StockItem;
+import com.example.conteoApp.stock.domain.StockPersistencePort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class StockService {
+    private final StockPersistencePort stock;
 
-    private final Map<Long, StockItem> stock =
-            new LinkedHashMap<>();
-
-    private final AtomicLong siguienteId =
-            new AtomicLong(1);
-
-    public synchronized List<StockItem> listar() {
-        return new ArrayList<>(stock.values());
+    public StockService(StockPersistencePort stock) {
+        this.stock = stock;
     }
 
-    public synchronized List<StockItem> buscar(String consulta) {
+    @Transactional(readOnly = true)
+    public List<StockItem> listar() { return stock.listar(); }
 
-        if (consulta == null || consulta.isBlank()) {
-            return listar();
-        }
+    @Transactional(readOnly = true)
+    public List<StockItem> buscar(String consulta) { return stock.buscar(consulta); }
 
-        String texto = consulta.trim().toLowerCase(Locale.ROOT);
+    @Transactional(readOnly = true)
+    public StockItem obtener(Long id) { return stock.obtener(id); }
 
-        return stock.values().stream()
-                .filter(item ->
-                        item.getCodigoProducto() != null
-                                && item.getCodigoProducto()
-                                .toLowerCase(Locale.ROOT)
-                                .contains(texto)
-                                ||
-                                item.getNombreProducto() != null
-                                        && item.getNombreProducto()
-                                        .toLowerCase(Locale.ROOT)
-                                        .contains(texto)
-                )
-                .toList();
-    }
-
-    public synchronized StockItem obtener(Long id) {
-        return stock.get(id);
-    }
-
-    public synchronized StockItem guardar(StockItem item) {
-
+    @Transactional
+    public StockItem guardar(StockItem item) {
         validar(item);
-
-        if (item.getId() == null) {
-            item.setId(siguienteId.getAndIncrement());
-        }
-
-        stock.put(item.getId(), item);
-
-        return item;
+        return stock.guardar(normalizar(item));
     }
 
-    public synchronized StockItem actualizar(Long id, StockItem item) {
-        if (id == null || !stock.containsKey(id)) {
-            throw new IllegalArgumentException("El registro de stock ya no existe.");
-        }
+    @Transactional
+    public StockItem actualizar(Long id, StockItem item) {
         validar(item);
-        StockItem existente = stock.get(id);
-        if (item.getBodega() == null) item.setBodega(existente.getBodega());
-        if (item.getUbicacion() == null) item.setUbicacion(existente.getUbicacion());
+        StockItem actual = stock.obtener(id);
+        if (actual == null) throw new IllegalArgumentException("El registro de stock ya no existe.");
+        if (item.getBodega() == null) item.setBodega(actual.getBodega());
+        if (item.getUbicacion() == null) item.setUbicacion(actual.getUbicacion());
         item.setId(id);
+        return stock.actualizar(id, normalizar(item));
+    }
+
+    @Transactional
+    public void reemplazarTodos(List<StockItem> nuevosItems) {
+        if (nuevosItems == null) throw new IllegalArgumentException("La lista de stock no puede ser nula.");
+        nuevosItems.forEach(this::validar);
+        stock.reemplazarTodos(nuevosItems.stream().map(this::normalizar).toList());
+    }
+
+    @Transactional
+    public void eliminar(Long id) { stock.eliminar(id); }
+
+    @Transactional
+    public void eliminarTodos() { stock.eliminarTodos(); }
+
+    @Transactional(readOnly = true)
+    public int totalRegistros() { return stock.totalRegistros(); }
+
+    private StockItem normalizar(StockItem item) {
         item.setCodigoProducto(item.getCodigoProducto().trim());
         item.setNombreProducto(item.getNombreProducto().trim());
         if (item.getLote() != null) item.setLote(item.getLote().trim());
-        stock.put(id, item);
         return item;
     }
 
-    public synchronized void reemplazarTodos(
-            List<StockItem> nuevosItems) {
-
-        if (nuevosItems == null) {
-            throw new IllegalArgumentException(
-                    "La lista de stock no puede ser nula.");
-        }
-
-        // Validar todo antes de modificar el stock existente.
-        for (StockItem item : nuevosItems) {
-            validar(item);
-        }
-
-        Map<Long, StockItem> nuevoStock =
-                new LinkedHashMap<>();
-
-        long nuevoId = 1;
-
-        for (StockItem item : nuevosItems) {
-
-            item.setId(nuevoId);
-
-            nuevoStock.put(nuevoId, item);
-
-            nuevoId++;
-        }
-
-        stock.clear();
-        stock.putAll(nuevoStock);
-
-        siguienteId.set(nuevoId);
-    }
-
-    public synchronized void eliminar(Long id) {
-        stock.remove(id);
-    }
-
-    public synchronized void eliminarTodos() {
-        stock.clear();
-        siguienteId.set(1);
-    }
-
-    public synchronized int totalRegistros() {
-        return stock.size();
-    }
-
     private void validar(StockItem item) {
-
-        if (item == null) {
-            throw new IllegalArgumentException(
-                    "El registro de stock no puede ser nulo.");
-        }
-
-        if (item.getCodigoProducto() == null
-                || item.getCodigoProducto().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "El código del producto es obligatorio.");
-        }
-
-        if (item.getNombreProducto() == null
-                || item.getNombreProducto().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "La descripción del producto es obligatoria.");
-        }
-
-        if (item.getFormato() == null) {
-            throw new IllegalArgumentException("El formato del producto es obligatorio.");
-        }
-
-        if (item.getCantidad() == null || item.getCantidad().signum() < 0) {
-            throw new IllegalArgumentException("La cantidad de stock debe ser igual o mayor que cero.");
-        }
+        if (item == null) throw new IllegalArgumentException("El registro de stock no puede ser nulo.");
+        if (item.getCodigoProducto() == null || item.getCodigoProducto().isBlank()) throw new IllegalArgumentException("El código del producto es obligatorio.");
+        if (item.getNombreProducto() == null || item.getNombreProducto().isBlank()) throw new IllegalArgumentException("La descripción del producto es obligatoria.");
+        if (item.getFormato() == null) throw new IllegalArgumentException("El formato del producto es obligatorio.");
+        if (item.getCantidad() == null || item.getCantidad().signum() < 0) throw new IllegalArgumentException("La cantidad de stock debe ser igual o mayor que cero.");
     }
 }

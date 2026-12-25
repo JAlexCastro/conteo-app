@@ -58,6 +58,7 @@ public class ComparacionInventarioService {
                 Acumulado valor = acumulados.computeIfAbsent(clave,
                         ignored -> new Acumulado(detalle.getCodigoProducto(), detalle.getNombreProducto(), detalle.getFormato(), detalle.getLote()));
                 valor.inventariado = valor.inventariado.add(cantidad(detalle.getCantidadFisica()));
+                valor.contado = true;
                 valor.nombre = primero(valor.nombre, detalle.getNombreProducto());
                 if (valor.formato == null) valor.formato = detalle.getFormato();
             }
@@ -65,7 +66,7 @@ public class ComparacionInventarioService {
 
         List<ComparacionStockItem> resultado = new ArrayList<>();
         acumulados.values().forEach(item -> resultado.add(new ComparacionStockItem(
-                item.codigo, item.nombre, item.formato, item.lote, item.stock, item.inventariado)));
+                item.codigo, item.nombre, item.formato, item.lote, item.stock, item.inventariado, item.contado)));
         resultado.sort(Comparator.comparing(ComparacionStockItem::getCodigo, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ComparacionStockItem::getLote, Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER)));
         return resultado;
@@ -96,6 +97,7 @@ public class ComparacionInventarioService {
         private final String lote;
         private BigDecimal stock = BigDecimal.ZERO;
         private BigDecimal inventariado = BigDecimal.ZERO;
+        private boolean contado;
 
         private Acumulado(String codigo, String nombre,
                           com.example.conteoApp.model.Formato formato, String lote) {

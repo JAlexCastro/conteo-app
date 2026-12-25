@@ -33,6 +33,7 @@
 .comparison-state.match { background: #e8f7ee; color: #18733c; }
 .comparison-state.surplus { background: #eaf1ff; color: #1765d1; }
 .comparison-state.shortage { background: #fff0f0; color: #bd3030; }
+.comparison-state.uncounted { background: #fff7e5; color: #946200; }
 .empty-row { padding: 30px !important; color: #718096 !important; text-align: center; }
 .compare-empty { text-align: center; color: #718096; }
 .compare-empty h2 { color: #17243b; }

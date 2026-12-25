@@ -4,7 +4,24 @@ Aplicación web Spring MVC con vistas Thymeleaf para administrar productos, stoc
 
 ## Ejecución
 
-El proyecto Maven de la raíz es la aplicación completa. Requiere Java 17 y se ejecuta con `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
+El proyecto Maven de la raíz es la aplicación completa. Requiere Java 17 y Docker. Copia `.env.example` a `.env`, completa una contraseña local y ejecuta:
+
+```powershell
+docker compose up -d postgres
+./mvnw spring-boot:run
+```
+
+En Windows también puedes usar `mvnw.cmd spring-boot:run`. PostgreSQL queda disponible en `localhost:5433`. Flyway administra las tablas; Hibernate valida el esquema con `ddl-auto=validate`.
+
+Las pruebas de integración requieren Docker:
+
+```powershell
+./mvnw test
+```
+
+## Migración PostgreSQL en curso
+
+La configuración, el esquema inicial y la persistencia de Stock ya usan PostgreSQL. Los módulos Bodega e Inventario/Conteo todavía conservan almacenamiento en memoria y deben migrarse antes de considerar terminada la persistencia de la aplicación. Los datos que existían solo en memoria no se pueden recuperar ni migrar tras reiniciar el proceso.
 
 ## Estado y límites conocidos
 

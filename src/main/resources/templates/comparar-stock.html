@@ -58,7 +58,7 @@
                     <label>Producto<input type="search" data-filter="product" placeholder="Buscar producto"></label>
                     <label>Formato<select data-filter="format"><option value="">Todos</option><option th:each="formato : ${formatos}" th:value="${formato}" th:text="${formato}"></option></select></label>
                     <label>Lote<input type="search" data-filter="lot" placeholder="Buscar lote"></label>
-                    <label>Estado<select data-filter="status"><option value="">Todos</option><option value="Coincide">Coincide</option><option value="Faltante">Faltante</option><option value="Sobrante">Sobrante</option></select></label>
+                    <label>Estado<select data-filter="status"><option value="">Todos</option><option value="Coincide">Coincide</option><option value="Faltante">Faltante</option><option value="Sobrante">Sobrante</option><option value="Sin Contar">Sin Contar</option></select></label>
                     <label>Stock actual mín.<input type="number" step="0.001" data-filter-min="stock"></label>
                     <label>Stock actual máx.<input type="number" step="0.001" data-filter-max="stock"></label>
                     <label>Inventariado mín.<input type="number" step="0.001" data-filter-min="counted"></label>
@@ -92,7 +92,7 @@
                             <td class="number-cell" th:text="${fila.stockActualChile}"></td>
                             <td class="number-cell" th:text="${fila.cantidadInventariadaChile}"></td>
                             <td class="number-cell" th:text="${fila.diferenciaChile}"></td>
-                            <td><span class="comparison-state" th:classappend="${fila.estado == 'Coincide' ? ' match' : (fila.estado == 'Sobrante' ? ' surplus' : ' shortage')}" th:text="${fila.estado}"></span></td>
+                            <td><span class="comparison-state" th:classappend="${fila.estado == 'Coincide' ? ' match' : (fila.estado == 'Sobrante' ? ' surplus' : (fila.estado == 'Sin Contar' ? ' uncounted' : ' shortage'))}" th:text="${fila.estado}"></span></td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(comparacion)}"><td colspan="8" class="empty-row">No hay productos para comparar.</td></tr>
                         <tr id="filterEmpty" hidden><td colspan="8" class="empty-row">No hay resultados con estos filtros.</td></tr>
