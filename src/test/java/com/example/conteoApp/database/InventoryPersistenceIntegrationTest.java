@@ -1,16 +1,26 @@
 package com.example.conteoApp.database;
+import com.example.conteoApp.bodega.domain.Bodega;
+import com.example.conteoApp.bodega.domain.NivelRack;
+import com.example.conteoApp.bodega.domain.Rack;
+import com.example.conteoApp.conteo.domain.DetalleConteo;
+import com.example.conteoApp.conteo.domain.RegistroConteo;
+import com.example.conteoApp.inventario.domain.EstadoInventario;
+import com.example.conteoApp.inventario.domain.Inventario;
+import com.example.conteoApp.producto.domain.Formato;
+import com.example.conteoApp.stock.domain.StockItem;
 
-import com.example.conteoApp.model.*;
-import com.example.conteoApp.exception.UbicacionYaContadaException;
-import com.example.conteoApp.service.BodegaService;
-import com.example.conteoApp.service.InventarioService;
-import com.example.conteoApp.service.StockService;
-import com.example.conteoApp.stock.infrastructure.persistence.ProductoJpaRepository;
-import com.example.conteoApp.security.RolUsuario;
-import com.example.conteoApp.security.UsuarioEntity;
-import com.example.conteoApp.security.UsuarioJpaRepository;
-import com.example.conteoApp.security.UsuarioManagementService;
-import com.example.conteoApp.security.UsuarioRequest;
+
+import com.example.conteoApp.conteo.domain.exception.UbicacionYaContadaException;
+import com.example.conteoApp.bodega.application.BodegaService;
+import com.example.conteoApp.inventario.application.InventarioService;
+import com.example.conteoApp.conteo.application.ConteoService;
+import com.example.conteoApp.stock.application.StockService;
+import com.example.conteoApp.producto.infrastructure.persistence.ProductoJpaRepository;
+import com.example.conteoApp.usuario.domain.RolUsuario;
+import com.example.conteoApp.usuario.domain.UsuarioEntity;
+import com.example.conteoApp.usuario.infrastructure.persistence.UsuarioJpaRepository;
+import com.example.conteoApp.usuario.application.UsuarioManagementService;
+import com.example.conteoApp.usuario.presentation.dto.UsuarioRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,6 +64,7 @@ class InventoryPersistenceIntegrationTest {
     @Autowired BodegaService bodegaService;
     @Autowired StockService stockService;
     @Autowired InventarioService inventarioService;
+    @Autowired ConteoService conteoService;
     @Autowired ProductoJpaRepository productoRepository;
     @Autowired UsuarioJpaRepository usuarioRepository;
     @Autowired UsuarioManagementService usuarioManagementService;
@@ -115,7 +126,7 @@ class InventoryPersistenceIntegrationTest {
         registro.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, new BigDecimal("4"), null, null))));
         registro.getDetalles().get(0).setStockItemId(stock.getId());
-        RegistroConteo guardado = inventarioService.registrarConteo(inventario.getId(), registro, false);
+        RegistroConteo guardado = conteoService.registrarConteo(inventario.getId(), registro, false);
         assertNotEquals(9999L, guardado.getId());
         assertEquals(actor.getId(), guardado.getUserId());
 
@@ -125,7 +136,7 @@ class InventoryPersistenceIntegrationTest {
                 new BigDecimal("3"), null, null);
         detalleActualizado.setStockItemId(stock.getId());
         actualizacion.setDetalles(new ArrayList<>(List.of(detalleActualizado)));
-        inventarioService.registrarConteo(inventario.getId(), actualizacion, true);
+        conteoService.registrarConteo(inventario.getId(), actualizacion, true);
 
         Inventario recuperado = inventarioService.obtenerInventario(inventario.getId());
         assertEquals(1, inventarioService.listarInventarios().size());
@@ -155,7 +166,7 @@ class InventoryPersistenceIntegrationTest {
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(lineasConcurrentes.get(index).getId());
-                    return inventarioService.registrarConteo(inventario.getId(), conteo, false).getId();
+                    return conteoService.registrarConteo(inventario.getId(), conteo, false).getId();
                 } finally {
                     SecurityContextHolder.clearContext();
                 }
@@ -184,7 +195,7 @@ class InventoryPersistenceIntegrationTest {
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(stockParaCarrera.getId());
-                    inventarioService.registrarConteo(inventario.getId(), conteo, false);
+                    conteoService.registrarConteo(inventario.getId(), conteo, false);
                     return true;
                 } catch (IllegalStateException | DataIntegrityViolationException conflict) {
                     return false;
@@ -208,14 +219,14 @@ class InventoryPersistenceIntegrationTest {
                 null, null, null, null, BigDecimal.ONE, null, null))));
         duplicado.getDetalles().get(0).setStockItemId(stock.getId());
         assertThrows(UbicacionYaContadaException.class,
-                () -> inventarioService.registrarConteo(inventario.getId(), duplicado, false));
+                () -> conteoService.registrarConteo(inventario.getId(), duplicado, false));
         RegistroConteo mismaLineaEnOtraUbicacion = new RegistroConteo();
         mismaLineaEnOtraUbicacion.setBodegaId(bodegasConcurrentes.get(0).getId());
         mismaLineaEnOtraUbicacion.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, BigDecimal.ONE, null, null))));
         mismaLineaEnOtraUbicacion.getDetalles().get(0).setStockItemId(stock.getId());
         assertThrows(IllegalStateException.class,
-                () -> inventarioService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion, false));
+                () -> conteoService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion, false));
         Bodega bodegaEnCierre = bodegaService.guardarBodega(new Bodega(null, "Cierre concurrente", "", false));
         var poolCierre = Executors.newFixedThreadPool(2);
         var iniciarCierre = new CountDownLatch(1);
@@ -230,7 +241,7 @@ class InventoryPersistenceIntegrationTest {
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(stockParaCerrar.getId());
-                    inventarioService.registrarConteo(inventario.getId(), conteo, false);
+                    conteoService.registrarConteo(inventario.getId(), conteo, false);
                     return true;
                 } catch (IllegalStateException closed) {
                     return false;
@@ -253,7 +264,7 @@ class InventoryPersistenceIntegrationTest {
                 null, null, null, null, BigDecimal.ONE, null, null))));
         posteriorAlCierre.getDetalles().get(0).setStockItemId(stock.getId());
         assertThrows(IllegalStateException.class,
-                () -> inventarioService.registrarConteo(inventario.getId(), posteriorAlCierre, false));
+                () -> conteoService.registrarConteo(inventario.getId(), posteriorAlCierre, false));
         SecurityContextHolder.clearContext();
 
         stockService.eliminarTodos();

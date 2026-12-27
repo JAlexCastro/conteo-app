@@ -1,57 +1,45 @@
-# Diagnóstico y plan de migración
+# Arquitectura y migración a PostgreSQL
 
-## Diagnóstico del código actual
+## Diagnóstico inicial
 
-- La aplicación ejecutable es el Maven de la raíz (`conteoApp/` es un proyecto de arranque incompleto que no contiene las funciones de la aplicación).
-- Java 17, Spring Boot, Spring MVC, Thymeleaf y Apache POI ya están configurados. No hay dependencias de JPA, JDBC, PostgreSQL, Flyway ni Bean Validation.
-- `StockService`, `BodegaService` e `InventarioService` mantienen mapas mutables en memoria y generan IDs locales. Los registros desaparecen al reiniciar y no se comparten entre procesos.
-- `StockItem` representa una línea de stock e incluye datos descriptivos de producto. La clave de esa línea es su ID; el código puede repetirse. El módulo Productos edita estas líneas importadas.
-- `InventarioService` crea el snapshot copiando cada línea de stock y valida que los detalles de conteo se refieran a una línea de ese snapshot. También valida el estado del inventario y la ubicación.
-- `BodegaService` mantiene bodegas, racks y ubicaciones como agregados anidados. Una ubicación de rack es la pareja ROW/posición; `NivelRack` refleja esas parejas en formularios y puede repetir una ROW.
-- `ResumenBodegaService` y `ComparacionInventarioService` calculan vistas derivadas; sus modelos no necesitan tablas propias.
-- Los controladores coordinan servicios, enlazan objetos de dominio directamente desde formularios y construyen atributos de vista. Excel se lee/escribe en servicios separados.
-- No hay dependencias circulares directas. Sí hay acoplamiento de casos de uso: inventarios llaman a stock y bodegas, y reportes llaman a inventarios/bodegas. Los controladores y servicios dependen de implementaciones concretas.
-- No hay DTOs de entrada/salida formales ni un manejo global uniforme de errores. Las reglas de validación se reparten entre servicios y controladores.
-- Las vistas están mayormente planas en `templates/`; CSS y JS están organizados por pantalla, pero no por componente/base. Thymeleaf y JavaScript comparten nombres de campos que deben conservarse durante el traslado.
+La aplicación partía de servicios que mantenían stock, bodegas e inventarios en colecciones en memoria. Controladores enlazaban entidades directamente desde formularios y las clases de varias funcionalidades estaban agrupadas en paquetes globales. Al reiniciar el proceso, se perdían los datos operativos.
 
-## Esquema relacional propuesto
+El sistema ya tenía reglas importantes que se conservaron: una línea de stock tiene identidad propia aunque se repita el código; cada inventario crea un snapshot independiente; los conteos se validan contra ese snapshot y la ubicación; algunas bodegas no usan racks; y el inventario cerrado no acepta escrituras.
 
-- `producto`: catálogo de identidad del producto, con código único, nombre, formato, fecha de creación y estado.
-- `stock_item`: una fila por existencia, con ID propio, FK a producto, cantidad y campos opcionales de bodega/lote/ubicación. Varias filas pueden apuntar al mismo producto.
-- `bodega`, `rack` y `ubicacion`: bodegas con racks opcionales; una ubicación de rack es una fila y posición. Las ubicaciones directas pertenecen a una bodega sin racks.
-- `inventario`: nombre, estado y fechas, más una columna `version` para concurrencia optimista.
-- `inventario_snapshot`: una fila por `stock_item` original, con FK a producto y copias inmutables de código, descripción, formato, cantidad y datos opcionales de ubicación/lote; el ID original de stock se guarda como dato histórico, no como FK que pueda romperse al reemplazar stock.
-- `conteo`: inventario, ubicación y metadatos del equipo. Un índice único funcional garantiza una sola fila por ubicación e inventario incluso cuando rack/nivel/fila/posición son nulos.
-- `detalle_conteo`: conteo, FK a snapshot, lote opcional, cantidad obligatoria, vencimiento opcional y observaciones.
+## Arquitectura aplicada
 
-Los resúmenes y comparaciones se calculan desde stock, snapshots y conteos. No se duplican como tablas. Flyway crea el esquema desde cero: como el sistema actual solo guarda memoria, no hay una fuente persistente de la que se pueda migrar automáticamente el contenido de sesiones anteriores.
+El código se organiza por funcionalidad bajo `com.example.conteoApp`:
 
-## Etapas
+- `producto`, `stock`, `inventario`, `conteo`, `bodega`, `reporte`, `usuario` y `shared`.
+- Cada módulo separa `presentation`, `application`, `domain` e `infrastructure` donde aporta una frontera real.
+- Formularios de producto, inventario, conteo y bodega usan DTOs de entrada. Los servicios de producto y stock dependen de puertos de dominio con adaptadores JPA.
+- El registro y corrección de conteos está en `ConteoService`; el ciclo de vida y snapshot del inventario está en `InventarioService` y `InventarioFactory`.
+- Las entidades existentes conservan mapeo JPA para evitar reconstruir reglas y relaciones ya probadas. Es una arquitectura hexagonal ligera, no una capa de dominio libre de anotaciones JPA.
 
-1. Inventariar rutas, formularios, recursos y reglas; baseline de compilación.
-2. Crear módulos por funcionalidad (`producto`, `stock`, `bodega`, `inventario`, `conteo`, `reporte`, `shared`) con capas `presentation`, `application`, `domain` e `infrastructure`.
-3. Añadir PostgreSQL 17, configuración por variables de entorno, Compose, pool Hikari, JPA, validación, transacciones y Flyway (`ddl-auto=validate`).
-4. Implementar entidades, repositorios/adaptadores y restricciones SQL, preservando IDs de línea y snapshots.
-5. Adaptar casos de uso y controladores con DTOs/mapper; conservar rutas, importaciones Excel, comparación, resúmenes y vistas.
-6. Organizar plantillas y recursos estáticos por módulo sin rediseñar pantallas.
-7. Agregar pruebas de negocio, persistencia e integración PostgreSQL/Testcontainers; compilar y ejecutar lo que permita el entorno.
+Las vistas se agrupan en `templates/{productos,stock,inventarios,conteos,bodegas,reportes,usuarios}`. CSS y JavaScript se agrupan en `static/css/{base,pages}` y `static/js/{components,pages}`. Se preservan rutas y pantallas, incluido `conteo.html` como una sola vista. Los formularios de la vista de administración de usuarios y sus tablas se adaptan a pantallas angostas.
 
-## Verificación y operación
+## Persistencia e integridad
 
-### Trabajo aplicado en esta rama
+- PostgreSQL 17, Spring Data JPA/Hibernate, HikariCP, Bean Validation, transacciones y Flyway.
+- Configuración de conexión por `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`; el perfil local usa puerto 5433. Las credenciales reales no se guardan en código.
+- `ddl-auto=validate`; las tablas se crean mediante migraciones versionadas V1–V7.
+- `stock_item` tiene ID propio y referencia el catálogo `producto`. Importar/reemplazar/eliminar stock opera sobre sus líneas; Productos edita el catálogo existente sin importar o exportar stock.
+- Cada inventario conserva sus snapshots, incluso después de cambios en stock.
+- Los usuarios se almacenan con contraseña BCrypt, roles MASTER/FISCALIZADOR/CONTADOR, desactivación lógica y usuario autenticado asociado a la auditoría del conteo.
+- `@Version`, bloqueos pesimistas en operaciones exclusivas y restricciones únicas protegen modificaciones. La restricción de V7 mantiene un conteo vigente por snapshot; un segundo escritor recibe conflicto y no sobrescribe el primero.
+- STOMP/WebSocket publica el evento de conteo después del commit. REST y PostgreSQL siguen siendo la fuente de verdad.
+- Factory y eventos de inventario dejan explícitas la creación del snapshot y los puntos de extensión de ciclo de vida.
 
-- Maven mantiene Java 17 y agrega JPA, Bean Validation, PostgreSQL, Flyway y Testcontainers.
-- `compose.yaml`, `.env.example` y `application.properties` definen PostgreSQL 17, el puerto 5433, Hikari, `ddl-auto=validate` y configuración por variables. `.env` se ignora en Git.
-- Flyway V1 crea el modelo relacional y V2 agrega el control de concurrencia optimista del catálogo.
-- `StockService`, `BodegaService` e `InventarioService` ya no mantienen mapas en memoria. Stock usa un puerto/adaptador JPA; bodegas, racks, ubicaciones, inventarios, snapshots, conteos y detalles se guardan con entidades JPA y repositorios.
-- Producto, líneas de stock, bodegas, racks, inventarios y conteos tienen control optimista de concurrencia mediante `@Version`.
-- Las migraciones V3/V4 completan integrantes del conteo y control de versión de bodegas/racks.
-- Testcontainers verifica migración, relaciones de bodega/rack, snapshot, cantidad física persistida y líneas de stock con código repetido.
+## Funcionalidad conservada
 
-Se verificó `mvnw test` con Testcontainers/PostgreSQL 17.12; Flyway aplicó V1–V4 y Hibernate validó las entidades. Las pruebas guardan y recuperan bodegas/racks, stock, inventarios, snapshots y conteos desde PostgreSQL.
+Se mantienen las rutas de stock, importación/exportación Excel, edición del catálogo de productos, administración de bodegas/racks/ubicaciones, creación/cierre/consulta de inventarios, conteos físicos, correcciones autorizadas, reportes, comparación y sincronización en vivo. Las reglas para bodegas con y sin racks permanecen en el caso de uso de conteo. No se añadió una nueva regla de negocio para ubicación.
 
-### Pendiente antes de considerar terminada la migración
+## Verificación
 
-Los controladores todavía enlazan algunos modelos JPA directamente en formularios; la separación completa con DTOs/Mapper y la reorganización de vistas por módulo quedan como refactor posterior. Los datos guardados antes de aplicar la migración no existen fuera de la memoria del proceso y no hay fuente histórica que permita recuperarlos.
+La aplicación se compila con Java 17. Las pruebas de integración usan Testcontainers con PostgreSQL 17 y ejecutan Flyway desde cero. `InventoryPersistenceIntegrationTest` verifica persistencia, snapshots, roles, auditoría, diez conteos en paralelo en registros distintos, conflicto entre escritores sobre una misma línea y cierre concurrente del inventario. Las demás pruebas cubren esquema y persistencia de stock.
 
-Las credenciales se leen desde variables de entorno o un `.env` local ignorado por Git; `.env.example` solo lleva valores de ejemplo. El contenido histórico almacenado solo en memoria no tiene fuente disponible para migración automática.
+Antes de desplegar una base que ya tenga datos, validar V7: la migración falla de forma intencional si ya existen más de un detalle vigente por snapshot; no borra ni decide cuál registro conservar.
+
+## Operación local
+
+Configura las variables de base de datos y `MASTER_USERNAME`/`MASTER_PASSWORD` en un `.env` ignorado por Git y levanta PostgreSQL con Docker Compose. La contraseña inicial MASTER requiere 12–128 caracteres y se guarda solamente como BCrypt. El contenido que existió únicamente en memoria antes de PostgreSQL no tiene una fuente persistente para recuperarlo.

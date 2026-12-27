@@ -1,4 +1,5 @@
 package com.example.conteoApp.stock.infrastructure.persistence;
+import com.example.conteoApp.producto.infrastructure.persistence.ProductoEntity;
 
 import jakarta.persistence.*;
 

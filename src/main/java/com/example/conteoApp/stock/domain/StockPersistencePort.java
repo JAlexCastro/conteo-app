@@ -1,6 +1,6 @@
 package com.example.conteoApp.stock.domain;
 
-import com.example.conteoApp.model.StockItem;
+import com.example.conteoApp.stock.domain.StockItem;
 
 import java.util.List;
 

@@ -1,0 +1,29 @@
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-wrapper .data-table {
+    min-width: 680px;
+}
+
+@media (max-width: 768px) {
+    #crearUsuario {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    #crearUsuario input,
+    #crearUsuario select,
+    #crearUsuario button {
+        min-height: 44px;
+        width: 100%;
+    }
+
+    .table-wrapper .data-table th,
+    .table-wrapper .data-table td {
+        white-space: nowrap;
+    }
+}

@@ -1,8 +1,8 @@
 package com.example.conteoApp.database;
 
-import com.example.conteoApp.model.Formato;
-import com.example.conteoApp.model.StockItem;
-import com.example.conteoApp.service.StockService;
+import com.example.conteoApp.producto.domain.Formato;
+import com.example.conteoApp.stock.domain.StockItem;
+import com.example.conteoApp.stock.application.StockService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

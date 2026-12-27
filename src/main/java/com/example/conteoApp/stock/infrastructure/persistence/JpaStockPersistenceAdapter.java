@@ -1,6 +1,8 @@
 package com.example.conteoApp.stock.infrastructure.persistence;
+import com.example.conteoApp.producto.infrastructure.persistence.ProductoEntity;
+import com.example.conteoApp.producto.infrastructure.persistence.ProductoJpaRepository;
 
-import com.example.conteoApp.model.StockItem;
+import com.example.conteoApp.stock.domain.StockItem;
 import com.example.conteoApp.stock.domain.StockPersistencePort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

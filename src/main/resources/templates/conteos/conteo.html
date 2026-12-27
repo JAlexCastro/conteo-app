@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conteo físico</title>
+
+    <link rel="stylesheet" th:href="@{/css/base/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pages/conteo.css}">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+
+    <div class="app-main">
+
+        <div th:replace="~{fragments/topbar :: topbar('Conteo físico')}"></div>
+
+        <main class="page-content">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Conteo físico</h1>
+
+                    <p>
+                        Inventario:
+                        <strong th:text="${inventario.nombre}">
+                            Inventario
+                        </strong>
+                    </p>
+                </div>
+
+                <a th:href="@{/inventarios/contar}"
+                   class="btn-secondary">
+                    Volver a inventarios
+                </a>
+            </div>
+
+            <div th:if="${error}" class="alert error conteo-feedback" role="alert" th:text="${error}"></div>
+            <div th:if="${mensaje}" class="alert success conteo-feedback" role="status" th:text="${mensaje}"></div>
+            <div id="conteoSyncStatus" class="alert info conteo-feedback" role="status" hidden
+                 th:attr="data-inventario-id=${inventario.id}"></div>
+
+            <form method="post"
+                  th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
+                  id="conteoForm"
+                  th:attr="data-confirm-update=${confirmarActualizacion},
+                           data-pending-bodega=${registro.bodegaId},
+                           data-pending-rack=${registro.rackId},
+                           data-pending-level=${registro.nivel},
+                           data-pending-position=${registro.posicion},
+                           data-pending-row=${registro.fila}">
+
+                <input type="hidden" id="actualizarExistente" name="actualizarExistente" value="false">
+
+                <!-- =========================================
+                     1. UBICACIÓN DEL CONTEO
+                ========================================== -->
+
+                <section class="section-card">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>1. Ubicación del conteo</h2>
+
+                            <p class="muted">
+                                Selecciona dónde estás realizando el conteo.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <!-- BODEGA -->
+                        <div class="form-group">
+
+                            <label for="bodegaId">Bodega</label>
+
+                            <select id="bodegaId"
+                                    name="bodegaId"
+                                    required>
+
+                                <option value="">Seleccionar bodega</option>
+
+                                <option th:each="bodega : ${bodegas}"
+                                        th:value="${bodega.id}"
+                                        th:text="${bodega.nombre}"
+                                        th:selected="${registro.bodegaId != null and registro.bodegaId == bodega.id}"
+                                        th:attr="data-racks=${bodega.utilizaRacks}">
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <!-- RACK -->
+                        <div class="form-group" id="rackGroup">
+
+                            <label for="rackId">Rack</label>
+
+                            <select id="rackId" name="rackId">
+
+                                <option value="">Seleccionar rack</option>
+
+                            </select>
+                        </div>
+
+                        <!-- ROW -->
+                        <div class="form-group" id="nivelGroup">
+
+                            <label for="nivel">ROW</label>
+
+                            <select id="nivel" name="nivel">
+
+                                <option value="">Seleccionar ROW</option>
+
+                            </select>
+                        </div>
+
+                        <!-- POSICIÓN -->
+                        <div class="form-group" id="posicionGroup">
+
+                            <label for="posicion">Posición</label>
+
+                            <select id="posicion" name="posicion">
+
+                                <option value="">Seleccionar posición</option>
+
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <!-- Se envía también fila al backend -->
+                    <input type="hidden" id="fila" name="fila">
+
+                    <div class="location-message"
+                         id="locationMessage"
+                         hidden>
+
+                        Esta bodega no tiene ubicaciones configuradas.
+                        El conteo se registrará directamente en la bodega.
+
+                    </div>
+
+                    <!-- =====================================
+                         DATOS DE BODEGAS Y RACKS
+                    ====================================== -->
+
+                    <div hidden id="warehouseData">
+
+                        <div th:each="bodega : ${bodegas}"
+                             class="warehouse-data"
+                             th:attr="data-id=${bodega.id},
+                                      data-racks=${bodega.utilizaRacks}">
+
+                            <!-- RACKS -->
+                            <div th:each="rack : ${bodega.racks}"
+                                 class="rack-data"
+                                 th:attr="data-id=${rack.id},
+                                          data-code=${rack.codigo}">
+
+                                <span th:each="ubicacion : ${rack.ubicaciones}"
+                                      class="rack-position-data"
+                                      th:attr="data-row=${ubicacion.fila},
+                                               data-position=${ubicacion.posicion}">
+                                </span>
+
+                            </div>
+
+                            <!-- UBICACIONES DE BODEGAS SIN RACKS -->
+                            <span th:each="ubicacion : ${bodega.ubicaciones}"
+                                  class="warehouse-position-data"
+                                  th:attr="data-row=${ubicacion.fila},
+                                           data-position=${ubicacion.posicion}">
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div hidden id="stockData">
+                        <span th:each="producto : ${productos}"
+                              class="stock-product"
+                              th:attr="data-id=${producto.stockItemId},
+                                       data-code=${producto.codigo},
+                                       data-name=${producto.nombre},
+                                       data-lote=${producto.lote}"></span>
+                    </div>
+
+                </section>
+
+
+                <!-- =========================================
+                     2. PRODUCTOS ENCONTRADOS
+                ========================================== -->
+
+                <!-- 2. PRODUCTOS ENCONTRADOS -->
+                <section class="section-card products-card">
+
+                    <div class="section-heading">
+                        <div>
+                            <h3>2. Productos encontrados</h3>
+                            <p>Agrega productos, lotes, cantidades físicas, fechas de vencimiento y observaciones.</p>
+                        </div>
+                    </div>
+
+                    <div id="productosEncontrados">
+
+                        <div class="producto-conteo-row"
+                             th:each="detalle, iterStat : ${registro.detalles}">
+
+                            <!-- BUSCADOR DE PRODUCTOS -->
+                            <div class="form-group producto-autocomplete">
+                                <label>Producto</label>
+
+                                <input type="text"
+                                       class="producto-buscador"
+                                       placeholder="Buscar por código o nombre..."
+                                       autocomplete="off"
+                                       th:value="${detalle.codigoProducto != null ? detalle.codigoProducto + ' - ' + detalle.nombreProducto : ''}"
+                                       required>
+
+                                <input type="hidden"
+                                       th:name="|detalles[${iterStat.index}].stockItemId|"
+                                       th:value="${detalle.stockItemId}"
+                                       class="stock-item-id">
+
+                                <div class="producto-sugerencias" hidden></div>
+                            </div>
+
+                            <!-- LOTE OPCIONAL -->
+                            <div class="form-group">
+                                <label>Lote</label>
+                                <input type="text"
+                                       th:name="|detalles[${iterStat.index}].lote|"
+                                       th:value="${detalle.lote}"
+                                       placeholder="Ingresar lote"
+                                       maxlength="100">
+                            </div>
+
+                            <!-- CANTIDAD FÍSICA -->
+                            <div class="form-group">
+                                <label>Cantidad física</label>
+                                <input type="number"
+                                       th:name="|detalles[${iterStat.index}].cantidadFisica|"
+                                       th:value="${detalle.cantidadFisica}"
+                                       placeholder="0.000"
+                                       min="0"
+                                       step="0.001"
+                                       required>
+                            </div>
+
+                            <!-- FECHA OPCIONAL -->
+                            <div class="form-group">
+                                <label>Fecha de vencimiento</label>
+                                <input type="date"
+                                       th:name="|detalles[${iterStat.index}].fechaVencimiento|"
+                                       th:value="${detalle.fechaVencimiento}">
+                            </div>
+
+                            <!-- OBSERVACIONES -->
+                            <div class="form-group">
+                                <label>Observaciones</label>
+                                <input type="text"
+                                       th:name="|detalles[${iterStat.index}].observaciones|"
+                                       th:value="${detalle.observaciones}"
+                                       placeholder="Observaciones"
+                                       maxlength="500">
+                            </div>
+
+                            <button type="button"
+                                    class="btn-remove-producto"
+                                    onclick="eliminarProductoConteo(this)">
+                                ×
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <button type="button"
+                            class="btn-secondary add-product-button"
+                            onclick="agregarProductoConteo()">
+                        + Agregar producto
+                    </button>
+
+                </section>
+
+
+                <!-- ACCIONES -->
+                <div class="form-actions">
+
+                    <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
+                       class="btn-secondary">
+
+                        Cancelar
+
+                    </a>
+
+                    <button type="submit" class="btn-primary">
+
+                        Guardar conteo
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
+</div>
+
+
+<!-- =============================================
+     JAVASCRIPT
+============================================== -->
+
+<script th:src="@{/js/components/app.js}"></script>
+<script th:src="@{/js/pages/conteo.js}"></script>
+<script th:src="@{/js/pages/conteo-sync.js}"></script>
+
+</body>
+</html>

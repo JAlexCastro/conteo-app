@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar inventario</title>
+    <link rel="stylesheet" th:href="@{/css/base/app.css}">
+</head>
+<body>
+<main class="page-content">
+    <h1>Selecciona un inventario para contar</h1>
+    <p>Solo se muestran inventarios que aceptan conteos.</p>
+    <div class="empty-state" th:if="${#lists.isEmpty(inventarios)}">No hay inventarios en ejecución.</div>
+    <div class="inventory-grid" th:unless="${#lists.isEmpty(inventarios)}">
+        <article class="inventory-card" th:each="inventario : ${inventarios}">
+            <h2 th:text="${inventario.nombre}">Inventario</h2>
+            <a class="button-primary" th:href="@{/inventarios/{id}/conteo(id=${inventario.id})}">Abrir conteo físico</a>
+        </article>
+    </div>
+    <form method="post" th:action="@{/logout}"><button type="submit">Cerrar sesión</button></form>
+</main>
+</body>
+</html>
