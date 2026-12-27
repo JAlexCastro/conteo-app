@@ -20,14 +20,25 @@ public record FiltroComparacion(
         return items.stream().filter(this::coincide).toList();
     }
 
+    /** Indica si se filtra por quién contó o en qué bodega. */
+    public boolean filtraConteos() {
+        return (usuario != null && !usuario.isBlank()) || (bodega != null && !bodega.isBlank());
+    }
+
+    /** Conteos del producto que cumplen a la vez el filtro de usuario y el de bodega. */
+    public List<ConteoProducto> conteos(ComparacionStockItem item) {
+        return item.getConteos().stream()
+                .filter(conteo -> igual(conteo.usuario(), usuario) && igual(conteo.bodega(), bodega))
+                .toList();
+    }
+
     private boolean coincide(ComparacionStockItem item) {
         return contiene(item.getCodigo(), codigo)
                 && contiene(item.getNombre(), producto)
                 && contiene(item.getLoteVisible(), lote)
                 && igual(item.getFormato() == null ? null : item.getFormato().name(), formato)
                 && igual(item.getEstado(), estado)
-                && igual(item.getUsuario(), usuario)
-                && igual(item.getBodega(), bodega)
+                && (!filtraConteos() || !conteos(item).isEmpty())
                 && enRango(item.getStockInicial(), minStock, maxStock)
                 && enRango(item.getCantidadInventariada(), minContado, maxContado)
                 && enRango(item.getDiferencia(), minDiferencia, maxDiferencia);

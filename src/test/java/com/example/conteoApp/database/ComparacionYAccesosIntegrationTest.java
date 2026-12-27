@@ -8,12 +8,12 @@ import com.example.conteoApp.conteo.domain.RegistroConteo;
 import com.example.conteoApp.inventario.application.InventarioService;
 import com.example.conteoApp.producto.domain.Formato;
 import com.example.conteoApp.reporte.application.ComparacionInventarioService;
+import com.example.conteoApp.reporte.domain.ConteoProducto;
 import com.example.conteoApp.stock.application.StockService;
 import com.example.conteoApp.stock.domain.StockItem;
 import com.example.conteoApp.usuario.domain.RolUsuario;
 import com.example.conteoApp.usuario.domain.UsuarioEntity;
 import com.example.conteoApp.usuario.infrastructure.persistence.UsuarioJpaRepository;
-import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,40 +76,53 @@ class ComparacionYAccesosIntegrationTest {
     }
 
     @Test
-    void comparaPorLineaYExportaSegunUsuarioYBodega() throws Exception {
+    void sumaElMismoProductoContadoEnVariasUbicaciones() throws Exception {
         usuarioRepository.save(new UsuarioEntity("ana", "sin-uso", RolUsuario.CONTADOR));
         usuarioRepository.save(new UsuarioEntity("luis", "sin-uso", RolUsuario.CONTADOR));
         usuarioRepository.save(new UsuarioEntity("fiscal", "sin-uso", RolUsuario.FISCALIZADOR));
         Long norte = bodegaService.guardarBodega(new Bodega(null, "Norte", "", false)).getId();
         Long sur = bodegaService.guardarBodega(new Bodega(null, "Sur", "", false)).getId();
-        Long primera = stockService.guardar(item("10")).getId();
-        Long segunda = stockService.guardar(item("20")).getId();
-        stockService.guardar(item("30"));
+        Long centro = bodegaService.guardarBodega(new Bodega(null, "Centro", "", false)).getId();
+        Long primera = stockService.guardar(item("CMP-1", "10")).getId();
+        Long segunda = stockService.guardar(item("CMP-1", "20")).getId();
+        stockService.guardar(item("CMP-1", "30"));
+        stockService.guardar(item("CMP-2", "40"));
         Long inventario = inventarioService.crearInventario("Comparación").getId();
 
         contar(inventario, "ana", "CONTADOR", norte, primera, "9", false);
-        contar(inventario, "luis", "CONTADOR", sur, segunda, "20", false);
-        contar(inventario, "fiscal", "FISCALIZADOR", norte, primera, "10", true);
+        contar(inventario, "luis", "CONTADOR", sur, primera, "5", false);
+        contar(inventario, "ana", "CONTADOR", centro, primera, "7", false);
+        // Corregir usando otra línea del mismo producto reemplaza la cantidad, no la suma dos veces.
+        contar(inventario, "fiscal", "FISCALIZADOR", norte, segunda, "10", true);
+
+        // Al contar, el producto se ofrece una sola vez aunque el Excel traiga tres líneas.
+        var contador = user("ana").roles("CONTADOR");
+        String pantalla = mvc.perform(get("/inventarios/" + inventario + "/conteo").with(contador))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals(2, pantalla.split("data-code=\"CMP-1\"", -1).length);
+
         stockService.eliminarTodos(); // no debe afectar al inventario ya creado
 
-        var lineas = comparacionService.comparar(inventario);
-        assertEquals(3, lineas.size());
-        assertEquals("ana", lineas.get(0).getUsuario(), "corregir no cambia al autor del conteo");
-        assertEquals("Norte", lineas.get(0).getBodega());
-        assertEquals("Coincide", lineas.get(0).getEstado());
-        assertEquals("Sin Contar", lineas.get(2).getEstado());
-        assertNull(lineas.get(2).getUsuario());
+        var productos = comparacionService.comparar(inventario);
+        assertEquals(2, productos.size());
+        var contado = productos.get(0);
+        assertEquals(0, new BigDecimal("60").compareTo(contado.getStockInicial()));
+        assertEquals(0, new BigDecimal("22").compareTo(contado.getCantidadInventariada()));
+        assertEquals("Faltante", contado.getEstado());
+        assertEquals(List.of("ana", "ana", "luis"),
+                contado.getConteos().stream().map(ConteoProducto::usuario).sorted().toList(),
+                "corregir no cambia al autor del conteo");
+        assertEquals("Sin Contar", productos.get(1).getEstado());
 
-        var contador = user("ana").roles("CONTADOR");
         mvc.perform(get("/stock/comparar").param("inventarioId", inventario.toString()).with(contador))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-user=\"luis\"")))
                 .andExpect(content().string(containsString("data-warehouse=\"Sur\"")));
 
-        assertEquals(3, filasExportadas(inventario, null, null));
-        assertEquals(1, filasExportadas(inventario, "luis", null));
-        assertEquals(1, filasExportadas(inventario, null, "Norte"));
-        assertEquals(0, filasExportadas(inventario, "luis", "Norte"));
+        assertExportacion(inventario, null, null, 2, 3);
+        assertExportacion(inventario, "ana", null, 1, 2);
+        assertExportacion(inventario, null, "Norte", 1, 1);
+        assertExportacion(inventario, "luis", "Norte", 0, 0);
     }
 
     @Test
@@ -138,7 +151,8 @@ class ComparacionYAccesosIntegrationTest {
                 .andExpect(content().string(containsString("No tienes acceso a este módulo")));
     }
 
-    private int filasExportadas(Long inventario, String usuario, String bodega) throws Exception {
+    private void assertExportacion(Long inventario, String usuario, String bodega,
+                                   int productos, int conteos) throws Exception {
         var solicitud = get("/stock/comparar/exportar").param("inventarioId", inventario.toString());
         if (usuario != null) solicitud.param("usuario", usuario);
         if (bodega != null) solicitud.param("bodega", bodega);
@@ -146,8 +160,9 @@ class ComparacionYAccesosIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(archivo))) {
-            Sheet hoja = workbook.getSheetAt(0);
-            return hoja.getLastRowNum() - 2; // título, filtros y encabezado
+            // Las tres primeras filas son título, filtros y encabezado.
+            assertEquals(productos, workbook.getSheet("Stock vs inventario").getLastRowNum() - 2);
+            assertEquals(conteos, workbook.getSheet("Detalle de conteos").getLastRowNum() - 2);
         }
     }
 
@@ -167,8 +182,8 @@ class ComparacionYAccesosIntegrationTest {
         }
     }
 
-    private StockItem item(String cantidad) {
-        return new StockItem(null, "CMP-1", "Producto comparado", Formato.KG,
+    private StockItem item(String codigo, String cantidad) {
+        return new StockItem(null, codigo, "Producto comparado", Formato.KG,
                 new BigDecimal(cantidad), null, null, null);
     }
 }

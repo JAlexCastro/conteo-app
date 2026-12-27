@@ -177,10 +177,8 @@ class InventoryPersistenceIntegrationTest {
             pool.shutdownNow();
         }
         assertEquals(11, inventarioService.obtenerInventario(inventario.getId()).getRegistros().size());
-        var bodegasMismaLinea = IntStream.range(0, 2)
-                .mapToObj(index -> bodegaService.guardarBodega(
-                        new Bodega(null, "Misma línea " + index, "", false)))
-                .toList();
+        // Dos contadores compiten por la misma ubicación: solo uno puede registrarla.
+        Bodega mismaUbicacion = bodegaService.guardarBodega(new Bodega(null, "Misma ubicación", "", false));
         var carrera = Executors.newFixedThreadPool(2);
         var inicioCarrera = new CountDownLatch(1);
         try {
@@ -191,13 +189,13 @@ class InventoryPersistenceIntegrationTest {
                 try {
                     inicioCarrera.await(10, TimeUnit.SECONDS);
                     RegistroConteo conteo = new RegistroConteo();
-                    conteo.setBodegaId(bodegasMismaLinea.get(index).getId());
+                    conteo.setBodegaId(mismaUbicacion.getId());
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(stockParaCarrera.getId());
                     conteoService.registrarConteo(inventario.getId(), conteo, false);
                     return true;
-                } catch (IllegalStateException | DataIntegrityViolationException conflict) {
+                } catch (UbicacionYaContadaException | DataIntegrityViolationException conflict) {
                     return false;
                 } finally {
                     SecurityContextHolder.clearContext();
@@ -221,12 +219,14 @@ class InventoryPersistenceIntegrationTest {
         assertThrows(UbicacionYaContadaException.class,
                 () -> conteoService.registrarConteo(inventario.getId(), duplicado, false));
         RegistroConteo mismaLineaEnOtraUbicacion = new RegistroConteo();
-        mismaLineaEnOtraUbicacion.setBodegaId(bodegasConcurrentes.get(0).getId());
+        mismaLineaEnOtraUbicacion.setBodegaId(
+                bodegaService.guardarBodega(new Bodega(null, "Otra ubicación", "", false)).getId());
         mismaLineaEnOtraUbicacion.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, BigDecimal.ONE, null, null))));
         mismaLineaEnOtraUbicacion.getDetalles().get(0).setStockItemId(stock.getId());
-        assertThrows(IllegalStateException.class,
-                () -> conteoService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion, false));
+        // El mismo producto sí puede contarse en otra ubicación.
+        assertNotNull(conteoService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion, false).getId());
+        assertEquals(13, inventarioService.obtenerInventario(inventario.getId()).getRegistros().size());
         Bodega bodegaEnCierre = bodegaService.guardarBodega(new Bodega(null, "Cierre concurrente", "", false));
         var poolCierre = Executors.newFixedThreadPool(2);
         var iniciarCierre = new CountDownLatch(1);

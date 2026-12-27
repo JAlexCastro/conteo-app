@@ -101,8 +101,6 @@ public class ConteoService {
                 .findFirst()
                 .orElse(null);
 
-        validarSnapshotsNoContados(inventario, registro, existente);
-
         if (existente != null) {
             if (!actualizarExistente) {
                 throw new UbicacionYaContadaException();
@@ -114,7 +112,12 @@ public class ConteoService {
             for (DetalleConteo detalle : existente.getDetalles()) {
                 anteriores.put(claveDetalle(detalle), valorDetalle(detalle));
             }
-            incorporarDetalles(existente, registro);
+            List<DetalleConteo> reemplazados = incorporarDetalles(existente, registro);
+            for (DetalleConteo detalle : reemplazados) {
+                auditoriaRepository.guardar(new ConteoAuditoria(inventario.getId(), existente.getId(),
+                        detalle.getSnapshotId(), actor.getId(), actor.getUsername(), "ELIMINAR",
+                        valorDetalle(detalle), null));
+            }
             existente.setFechaRegistro(LocalDateTime.now());
             // El conteo conserva a su autor; quien corrige queda en la auditoría.
             auditarDetalles(inventario, existente, existente.getDetalles(), actor, anteriores, "ACTUALIZAR");
@@ -164,15 +167,19 @@ public class ConteoService {
                 + "; vencimiento=" + detalle.getFechaVencimiento() + "; observaciones=" + detalle.getObservaciones();
     }
 
-    private void incorporarDetalles(RegistroConteo existente, RegistroConteo nuevo) {
+    /**
+     * Actualiza la cantidad de cada producto en esta ubicación.
+     * Devuelve los detalles repetidos del mismo producto que se quitaron para no sumarlos dos veces.
+     */
+    private List<DetalleConteo> incorporarDetalles(RegistroConteo existente, RegistroConteo nuevo) {
         if (existente.getDetalles() == null) {
             existente.setDetalles(new ArrayList<>());
         }
+        List<DetalleConteo> reemplazados = new ArrayList<>();
 
         for (DetalleConteo detalleNuevo : nuevo.getDetalles()) {
             DetalleConteo detalleExistente = existente.getDetalles().stream()
-                    .filter(detalle -> Objects.equals(detalle.getStockItemId(), detalleNuevo.getStockItemId()))
-                    .filter(detalle -> normalizarLote(detalle.getLote()).equals(normalizarLote(detalleNuevo.getLote())))
+                    .filter(detalle -> claveProducto(detalle).equals(claveProducto(detalleNuevo)))
                     .findFirst()
                     .orElse(null);
 
@@ -186,7 +193,19 @@ public class ConteoService {
             detalleExistente.setCantidadFisica(detalleNuevo.getCantidadFisica());
             detalleExistente.setFechaVencimiento(detalleNuevo.getFechaVencimiento());
             detalleExistente.setObservaciones(detalleNuevo.getObservaciones());
+
+            List<DetalleConteo> repetidos = existente.getDetalles().stream()
+                    .filter(detalle -> detalle != detalleExistente)
+                    .filter(detalle -> claveProducto(detalle).equals(claveProducto(detalleNuevo)))
+                    .toList();
+            existente.getDetalles().removeAll(repetidos);
+            reemplazados.addAll(repetidos);
         }
+        return reemplazados;
+    }
+
+    private String claveProducto(DetalleConteo detalle) {
+        return normalizarLote(detalle.getCodigoProducto()) + "|" + normalizarLote(detalle.getLote());
     }
 
     private String normalizarLote(String lote) {
@@ -286,22 +305,11 @@ public class ConteoService {
             detalle.setSnapshotId(producto.getId());
         }
 
-        long snapshotsDistintos = registro.getDetalles().stream()
-                .map(DetalleConteo::getSnapshotId).distinct().count();
-        if (snapshotsDistintos != registro.getDetalles().size()) {
-            throw new IllegalStateException("Una misma línea de stock no puede repetirse dentro del conteo.");
-        }
-    }
-
-    private void validarSnapshotsNoContados(Inventario inventario, RegistroConteo nuevo, RegistroConteo actual) {
-        java.util.Set<Long> snapshotsYaContados = inventario.getRegistros().stream()
-                .filter(conteo -> actual == null || !Objects.equals(conteo.getId(), actual.getId()))
-                .flatMap(conteo -> conteo.getDetalles().stream())
-                .map(DetalleConteo::getSnapshotId)
-                .collect(java.util.stream.Collectors.toSet());
-        for (DetalleConteo detalle : nuevo.getDetalles()) {
-            if (snapshotsYaContados.contains(detalle.getSnapshotId())) {
-                throw new IllegalStateException("Esta línea del stock inicial ya tiene un conteo vigente en este inventario.");
+        java.util.Set<String> productos = new java.util.HashSet<>();
+        for (DetalleConteo detalle : registro.getDetalles()) {
+            if (!productos.add(claveProducto(detalle))) {
+                throw new IllegalStateException("El producto " + detalle.getCodigoProducto()
+                        + " está repetido en este conteo. Regístralo en una sola fila con la cantidad total de la ubicación.");
             }
         }
     }

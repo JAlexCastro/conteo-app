@@ -42,26 +42,27 @@
                     </select>
                     <button type="submit">Ver comparación</button>
                 </form>
-                <p class="compare-note">Cada fila es una línea del stock inicial del inventario, aunque se repita el código. El usuario y la bodega aparecen cuando la línea ya fue contada.</p>
+                <p class="compare-note">Cada fila es un producto. Se suman sus líneas de stock inicial y todo lo contado en las distintas ubicaciones; abre “conteos” para ver quién lo contó y dónde.</p>
             </section>
 
             <section class="compare-summary" th:if="${comparacion != null}">
                 <article><span>Stock inicial filtrado</span><strong id="totalStockValue" th:text="${totalStockChile}">0,00</strong></article>
                 <article><span>Inventariado filtrado</span><strong id="totalCountedValue" th:text="${totalInventariadoChile}">0,00</strong></article>
                 <article><span>Diferencia neta filtrada</span><strong id="totalDifferenceValue" th:text="${totalDiferenciaChile}">0,00</strong></article>
+                <article id="filteredCountCard" hidden><span>Contado por este usuario o bodega</span><strong id="filteredCountValue">0,00</strong></article>
             </section>
 
             <section class="compare-table-card" th:if="${comparacion != null}">
                 <div class="compare-table-heading">
                     <div>
                         <h2 th:text="${inventario.nombre}">Inventario</h2>
-                        <p th:text="${comparacion.size() + ' líneas de stock'}"></p>
+                        <p th:text="${comparacion.size() + ' productos'}"></p>
                     </div>
                     <span class="inventory-state" th:text="${inventario.estado}"></span>
                 </div>
                 <div class="comparison-filters" id="comparisonFilters">
-                    <label>Usuario<select name="usuario" data-match="user"><option value="">Todos</option><option th:each="u : ${usuarios}" th:value="${u}" th:text="${u}"></option></select></label>
-                    <label>Bodega<select name="bodega" data-match="warehouse"><option value="">Todas</option><option th:each="b : ${bodegas}" th:value="${b}" th:text="${b}"></option></select></label>
+                    <label>Usuario<select name="usuario" data-count-match="user"><option value="">Todos</option><option th:each="u : ${usuarios}" th:value="${u}" th:text="${u}"></option></select></label>
+                    <label>Bodega<select name="bodega" data-count-match="warehouse"><option value="">Todas</option><option th:each="b : ${bodegas}" th:value="${b}" th:text="${b}"></option></select></label>
                     <label>Código<input type="search" name="codigo" data-contains="code" placeholder="Buscar código"></label>
                     <label>Producto<input type="search" name="producto" data-contains="product" placeholder="Buscar producto"></label>
                     <label>Formato<select name="formato" data-match="format"><option value="">Todos</option><option th:each="formato : ${formatos}" th:value="${formato}" th:text="${formato}"></option></select></label>
@@ -81,7 +82,7 @@
                         <thead><tr>
                             <th>Código</th><th>Producto</th><th>Formato</th><th>Lote</th>
                             <th>Stock inicial</th><th>Inventariado</th><th>Diferencia</th><th>Estado</th>
-                            <th>Contado por</th><th>Bodega</th><th>Ubicación</th>
+                            <th class="filtered-count">Contado según filtro</th><th>Conteos</th>
                         </tr></thead>
                         <tbody>
                         <tr th:each="fila : ${comparacion}"
@@ -93,9 +94,7 @@
                                      data-stock=${fila.stockInicial},
                                      data-counted=${fila.cantidadInventariada},
                                      data-difference=${fila.diferencia},
-                                     data-status=${fila.estado},
-                                     data-user=${fila.usuario},
-                                     data-warehouse=${fila.bodega}">
+                                     data-status=${fila.estado}">
                             <td class="code-cell" th:text="${fila.codigo}"></td>
                             <td th:text="${fila.nombre}"></td>
                             <td th:text="${fila.formato != null ? fila.formato : '-'}"></td>
@@ -104,12 +103,23 @@
                             <td class="number-cell" th:text="${fila.cantidadInventariadaChile}"></td>
                             <td class="number-cell" th:text="${fila.diferenciaChile}"></td>
                             <td><span class="comparison-state" th:classappend="${fila.estado == 'Coincide' ? ' match' : (fila.estado == 'Sobrante' ? ' surplus' : (fila.estado == 'Sin Contar' ? ' uncounted' : ' shortage'))}" th:text="${fila.estado}"></span></td>
-                            <td th:text="${fila.usuario ?: '-'}"></td>
-                            <td th:text="${fila.bodega ?: '-'}"></td>
-                            <td th:text="${fila.ubicacion ?: '-'}"></td>
+                            <td class="number-cell filtered-count"></td>
+                            <td>
+                                <span th:unless="${fila.contado}">-</span>
+                                <details class="count-details" th:if="${fila.contado}">
+                                    <summary th:text="${fila.conteos.size() == 1 ? '1 conteo' : fila.conteos.size() + ' conteos'}"></summary>
+                                    <ul>
+                                        <li class="count-item" th:each="conteo : ${fila.conteos}"
+                                            th:attr="data-user=${conteo.usuario},data-warehouse=${conteo.bodega},data-quantity=${conteo.cantidad}">
+                                            <strong th:text="${conteo.cantidadChile}"></strong>
+                                            <span th:text="${conteo.usuario + ' · ' + conteo.bodega + (conteo.ubicacion != null ? ' · ' + conteo.ubicacion : '')}"></span>
+                                        </li>
+                                    </ul>
+                                </details>
+                            </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(comparacion)}"><td colspan="11" class="empty-row">No hay productos para comparar.</td></tr>
-                        <tr id="filterEmpty" hidden><td colspan="11" class="empty-row">No hay resultados con estos filtros.</td></tr>
+                        <tr th:if="${#lists.isEmpty(comparacion)}"><td colspan="10" class="empty-row">No hay productos para comparar.</td></tr>
+                        <tr id="filterEmpty" hidden><td colspan="10" class="empty-row">No hay resultados con estos filtros.</td></tr>
                         </tbody>
                     </table>
                 </div>

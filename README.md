@@ -21,7 +21,7 @@ Las pruebas de integración requieren Docker y ejecutan PostgreSQL 17 mediante T
 
 ## Persistencia y accesos
 
-Stock, productos, bodegas/racks/ubicaciones, inventarios, snapshots, conteos, usuarios y auditoría usan PostgreSQL. Flyway aplica las migraciones V1–V7 y Hibernate valida el esquema con `ddl-auto=validate`. Cada inventario conserva una fotografía independiente del stock. V7 exige que cada línea del snapshot tenga como máximo un detalle de conteo por inventario; si encuentra duplicados históricos, detiene la migración sin borrar datos para que se revisen antes de continuar.
+Stock, productos, bodegas/racks/ubicaciones, inventarios, snapshots, conteos, usuarios y auditoría usan PostgreSQL. Flyway aplica las migraciones V1–V8 y Hibernate valida el esquema con `ddl-auto=validate`. Cada inventario conserva una fotografía independiente del stock. V8 permite contar un mismo producto (código y lote) en varias ubicaciones: la comparación suma sus cantidades. Cada ubicación admite un solo conteo por inventario.
 
 El primer usuario MASTER se inicializa con `MASTER_USERNAME` y `MASTER_PASSWORD`. La aplicación falla al iniciar si faltan, para evitar desplegarla sin una cuenta administrativa. Las contraseñas se guardan con BCrypt. MASTER y FISCALIZADOR administran la aplicación; CONTADOR solo registra conteos.
 

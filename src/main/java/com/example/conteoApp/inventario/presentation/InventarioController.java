@@ -164,7 +164,14 @@ public class InventarioController {
         // no el catálogo general de productos.
         model.addAttribute(
                 "productos",
-                inventario.getStockInicial()
+                // Cada producto aparece una vez, aunque el Excel lo traiga en varias líneas.
+                java.util.List.copyOf(inventario.getStockInicial().stream()
+                        .collect(Collectors.toMap(
+                                linea -> linea.claveProducto(),
+                                linea -> linea,
+                                (primera, repetida) -> primera,
+                                java.util.LinkedHashMap::new))
+                        .values())
         );
 
         return "conteos/conteo";

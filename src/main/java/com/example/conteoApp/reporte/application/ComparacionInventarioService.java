@@ -9,6 +9,7 @@ import com.example.conteoApp.inventario.application.InventarioService;
 import com.example.conteoApp.inventario.domain.Inventario;
 import com.example.conteoApp.inventario.domain.ProductoSnapshot;
 import com.example.conteoApp.reporte.domain.ComparacionStockItem;
+import com.example.conteoApp.reporte.domain.ConteoProducto;
 import com.example.conteoApp.usuario.domain.UsuarioEntity;
 import com.example.conteoApp.usuario.domain.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -17,12 +18,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 
 /**
- * Compara cada línea del stock inicial (snapshot) con su conteo vigente.
+ * Compara el stock inicial (snapshot) de cada producto con la suma de sus conteos.
  * No consulta el Stock Actual: sus cambios no afectan a inventarios ya creados.
  */
 @Service
@@ -50,39 +52,38 @@ public class ComparacionInventarioService {
             bodegas.put(bodega.getId(), bodega);
         }
 
-        // Cada línea del snapshot tiene como máximo un conteo vigente.
-        Map<Long, Conteo> conteos = new HashMap<>();
+        // Suma las líneas del Excel que corresponden al mismo producto.
+        Map<String, Acumulado> productos = new LinkedHashMap<>();
+        Map<Long, Acumulado> productoPorLinea = new HashMap<>();
+        for (ProductoSnapshot linea : inventario.getStockInicial()) {
+            Acumulado producto = productos.computeIfAbsent(linea.claveProducto(), clave -> new Acumulado(linea));
+            producto.stock = producto.stock.add(linea.getCantidadInicial());
+            productoPorLinea.put(linea.getId(), producto);
+        }
+
+        // Suma lo contado en cada ubicación, conservando quién y dónde lo contó.
         for (RegistroConteo registro : inventario.getRegistros()) {
+            Bodega bodega = bodegas.get(registro.getBodegaId());
+            String usuario = registro.getUserId() == null ? null : usuarios.get(registro.getUserId());
             for (DetalleConteo detalle : registro.getDetalles()) {
-                conteos.put(detalle.getSnapshotId(), new Conteo(registro, detalle));
+                Acumulado producto = productoPorLinea.get(detalle.getSnapshotId());
+                if (producto == null) continue;
+                producto.conteos.add(new ConteoProducto(detalle.getCantidadFisica(),
+                        usuario == null ? "Sin usuario" : usuario,
+                        bodega == null ? "No disponible" : bodega.getNombre(),
+                        ubicacion(registro, bodega)));
             }
         }
 
         List<ComparacionStockItem> resultado = new ArrayList<>();
-        for (ProductoSnapshot linea : inventario.getStockInicial()) {
-            resultado.add(comparar(linea, conteos.get(linea.getId()), usuarios, bodegas));
+        for (Acumulado producto : productos.values()) {
+            ProductoSnapshot linea = producto.linea;
+            resultado.add(new ComparacionStockItem(linea.getCodigo(), linea.getNombre(), linea.getFormato(),
+                    linea.getLote(), producto.stock, producto.conteos));
         }
         resultado.sort(Comparator.comparing(ComparacionStockItem::getCodigo, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(ComparacionStockItem::getStockItemId));
+                .thenComparing(ComparacionStockItem::getLoteVisible, String.CASE_INSENSITIVE_ORDER));
         return resultado;
-    }
-
-    private ComparacionStockItem comparar(ProductoSnapshot linea, Conteo conteo,
-                                          Map<Long, String> usuarios, Map<Long, Bodega> bodegas) {
-        if (conteo == null) {
-            return new ComparacionStockItem(linea.getStockItemId(), linea.getCodigo(), linea.getNombre(),
-                    linea.getFormato(), linea.getLote(), linea.getCantidadInicial(), BigDecimal.ZERO,
-                    false, null, null, null);
-        }
-        RegistroConteo registro = conteo.registro();
-        Bodega bodega = bodegas.get(registro.getBodegaId());
-        String usuario = registro.getUserId() == null ? null : usuarios.get(registro.getUserId());
-        return new ComparacionStockItem(linea.getStockItemId(), linea.getCodigo(), linea.getNombre(),
-                linea.getFormato(), linea.getLote(), linea.getCantidadInicial(),
-                conteo.detalle().getCantidadFisica(), true,
-                usuario == null ? "Sin usuario" : usuario,
-                bodega == null ? "No disponible" : bodega.getNombre(),
-                ubicacion(registro, bodega));
     }
 
     private String ubicacion(RegistroConteo registro, Bodega bodega) {
@@ -94,5 +95,11 @@ public class ComparacionInventarioService {
         return texto.length() == 0 ? null : texto.toString();
     }
 
-    private record Conteo(RegistroConteo registro, DetalleConteo detalle) { }
+    private static final class Acumulado {
+        private final ProductoSnapshot linea;
+        private final List<ConteoProducto> conteos = new ArrayList<>();
+        private BigDecimal stock = BigDecimal.ZERO;
+
+        private Acumulado(ProductoSnapshot linea) { this.linea = linea; }
+    }
 }

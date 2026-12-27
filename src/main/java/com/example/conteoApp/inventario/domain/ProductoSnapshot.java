@@ -56,6 +56,15 @@ public class ProductoSnapshot {
         this.ubicacion = ubicacion;
     }
 
+    /** Las líneas con el mismo código y lote son el mismo producto. */
+    public String claveProducto() {
+        return normalizar(codigo) + "|" + normalizar(lote);
+    }
+
+    private static String normalizar(String valor) {
+        return valor == null ? "" : valor.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
     public Long getStockItemId() {
         return stockItemId;
     }
