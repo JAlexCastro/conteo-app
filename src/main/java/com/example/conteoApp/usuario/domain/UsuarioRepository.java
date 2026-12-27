@@ -8,6 +8,7 @@ public interface UsuarioRepository {
     Optional<UsuarioEntity> buscarPorId(Long id);
     Optional<UsuarioEntity> buscarPorUsername(String username);
     boolean existeUsername(String username);
+    boolean existeMasterActivo();
     List<UsuarioEntity> buscarActivosForUpdate();
     UsuarioEntity guardar(UsuarioEntity usuario);
 }

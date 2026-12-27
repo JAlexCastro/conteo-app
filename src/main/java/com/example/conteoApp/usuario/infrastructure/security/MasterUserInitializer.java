@@ -31,11 +31,15 @@ public class MasterUserInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (users.existeMasterActivo()) {
+            return;
+        }
         if (username.isBlank() || password.length() < 12 || password.length() > 128) {
-            throw new IllegalStateException("Configura MASTER_USERNAME y una MASTER_PASSWORD de entre 12 y 128 caracteres.");
+            throw new IllegalStateException("No hay un usuario MASTER activo. Configura MASTER_USERNAME y una MASTER_PASSWORD de entre 12 y 128 caracteres para inicializarlo.");
         }
-        if (!users.existeUsername(username.trim())) {
-            users.guardar(new UsuarioEntity(username.trim(), passwords.encode(password), RolUsuario.MASTER));
+        if (users.existeUsername(username.trim())) {
+            throw new IllegalStateException("MASTER_USERNAME ya pertenece a otra cuenta. Configura un nombre de usuario disponible.");
         }
+        users.guardar(new UsuarioEntity(username.trim(), passwords.encode(password), RolUsuario.MASTER));
     }
 }
