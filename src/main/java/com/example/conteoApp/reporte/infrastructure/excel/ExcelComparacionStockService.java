@@ -17,14 +17,17 @@ import java.util.List;
 @Service
 public class ExcelComparacionStockService {
 
-    public byte[] exportar(String nombreInventario,
+    public byte[] exportar(String nombreInventario, String filtros,
                            List<ComparacionStockItem> items) throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Stock vs inventario");
             Row title = sheet.createRow(0);
-            title.createCell(0).setCellValue("Stock actual vs " + nombreInventario);
+            title.createCell(0).setCellValue("Stock inicial vs conteo: " + nombreInventario);
+            sheet.createRow(1).createCell(0).setCellValue(
+                    filtros.isEmpty() ? "Todos los registros" : "Filtros: " + filtros);
             Row header = sheet.createRow(2);
-            String[] columns = {"Código", "Producto", "Formato", "Lote", "Stock actual", "Cantidad inventariada", "Diferencia", "Estado"};
+            String[] columns = {"Código", "Producto", "Formato", "Lote", "Stock inicial", "Cantidad inventariada", "Diferencia", "Estado",
+                    "Contado por", "Bodega", "Ubicación"};
             CellStyle headerStyle = workbook.createCellStyle();
             Font bold = workbook.createFont();
             bold.setBold(true);
@@ -41,10 +44,13 @@ public class ExcelComparacionStockService {
                 row.createCell(1).setCellValue(item.getNombre() == null ? "" : item.getNombre());
                 row.createCell(2).setCellValue(item.getFormato() == null ? "" : item.getFormato().name());
                 row.createCell(3).setCellValue(item.getLoteVisible());
-                row.createCell(4).setCellValue(item.getStockActual().doubleValue());
+                row.createCell(4).setCellValue(item.getStockInicial().doubleValue());
                 row.createCell(5).setCellValue(item.getCantidadInventariada().doubleValue());
                 row.createCell(6).setCellValue(item.getDiferencia().doubleValue());
                 row.createCell(7).setCellValue(item.getEstado());
+                row.createCell(8).setCellValue(texto(item.getUsuario()));
+                row.createCell(9).setCellValue(texto(item.getBodega()));
+                row.createCell(10).setCellValue(texto(item.getUbicacion()));
             }
             sheet.createFreezePane(0, 3);
             sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(2, Math.max(2, rowNumber - 1), 0, columns.length - 1));
@@ -53,4 +59,6 @@ public class ExcelComparacionStockService {
             return output.toByteArray();
         }
     }
+
+    private String texto(String valor) { return valor == null ? "" : valor; }
 }

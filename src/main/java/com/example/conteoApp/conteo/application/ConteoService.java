@@ -116,7 +116,7 @@ public class ConteoService {
             }
             incorporarDetalles(existente, registro);
             existente.setFechaRegistro(LocalDateTime.now());
-            existente.setUserId(actor.getId());
+            // El conteo conserva a su autor; quien corrige queda en la auditoría.
             auditarDetalles(inventario, existente, existente.getDetalles(), actor, anteriores, "ACTUALIZAR");
             registroRepository.saveAndFlush(existente);
             events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), existente.getId(), "ACTUALIZAR"));

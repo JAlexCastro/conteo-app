@@ -16,54 +16,21 @@
 
         <span class="nav-section-title">GENERAL</span>
 
-        <a th:href="@{/productos}"
-           class="nav-item"
-           th:classappend="${activeModule == 'productos'} ? ' active' : ''">
-
-            <span class="nav-icon">▦</span>
-            <span>Productos</span>
-        </a>
-
-        <a th:href="@{/bodegas}"
-           class="nav-item"
-           th:classappend="${activeModule == 'bodegas'} ? ' active' : ''">
-
-            <span class="nav-icon">▤</span>
-            <span>Bodegas y Racks</span>
-        </a>
-
-        <a th:href="@{/inventarios}"
-           class="nav-item"
-           th:classappend="${activeModule == 'inventarios'} ? ' active' : ''">
-
-            <span class="nav-icon">▣</span>
-            <span>Inventarios</span>
-        </a>
-
-        <a th:href="@{/usuarios/administrar}"
-           class="nav-item"
-           th:classappend="${activeModule == 'usuarios'} ? ' active' : ''">
-            <span class="nav-icon">♙</span>
-            <span>Usuarios</span>
-        </a>
+        <th:block th:replace="~{fragments/sidebar :: item(@{/productos}, '▦', 'Productos', ${activeModule == 'productos'}, ${administrador})}"></th:block>
+        <th:block th:replace="~{fragments/sidebar :: item(@{/bodegas}, '▤', 'Bodegas y Racks', ${activeModule == 'bodegas'}, ${administrador})}"></th:block>
+        <!-- El contador entra directo a los inventarios que aceptan conteos -->
+        <th:block th:if="${administrador}">
+            <th:block th:replace="~{fragments/sidebar :: item(@{/inventarios}, '▣', 'Inventarios', ${activeModule == 'inventarios'}, ${true})}"></th:block>
+        </th:block>
+        <th:block th:unless="${administrador}">
+            <th:block th:replace="~{fragments/sidebar :: item(@{/inventarios/contar}, '▣', 'Inventarios', ${activeModule == 'inventarios'}, ${true})}"></th:block>
+        </th:block>
+        <th:block th:replace="~{fragments/sidebar :: item(@{/usuarios/administrar}, '♙', 'Usuarios', ${activeModule == 'usuarios'}, ${administrador})}"></th:block>
 
         <span class="nav-section-title">EXISTENCIAS</span>
 
-        <a th:href="@{/stock/actual}"
-           class="nav-item"
-           th:classappend="${activeModule == 'stock'} ? ' active' : ''">
-
-            <span class="nav-icon">▧</span>
-            <span>Stock actual</span>
-        </a>
-
-        <a th:href="@{/stock/comparar}"
-           class="nav-item"
-           th:classappend="${activeModule == 'comparar'} ? ' active' : ''">
-
-            <span class="nav-icon">⇄</span>
-            <span>Comparar inventarios</span>
-        </a>
+        <th:block th:replace="~{fragments/sidebar :: item(@{/stock/actual}, '▧', 'Stock actual', ${activeModule == 'stock'}, ${administrador})}"></th:block>
+        <th:block th:replace="~{fragments/sidebar :: item(@{/stock/comparar}, '⇄', 'Comparar inventarios', ${activeModule == 'comparar'}, ${true})}"></th:block>
 
     </nav>
 
@@ -79,3 +46,22 @@
     </div>
 
 </aside>
+
+<!-- Módulo del menú: enlace si el rol tiene acceso, texto bloqueado si no -->
+<th:block th:fragment="item(ruta, icono, texto, activo, habilitado)">
+    <a th:if="${habilitado}"
+       th:href="${ruta}"
+       class="nav-item"
+       th:classappend="${activo} ? 'active' : ''">
+        <span class="nav-icon" th:text="${icono}"></span>
+        <span th:text="${texto}"></span>
+    </a>
+    <span th:unless="${habilitado}"
+          class="nav-item nav-item-disabled"
+          aria-disabled="true"
+          title="Tu rol no tiene acceso a este módulo">
+        <span class="nav-icon" th:text="${icono}"></span>
+        <span th:text="${texto}"></span>
+        <span class="nav-lock" aria-label="Sin acceso">🔒</span>
+    </span>
+</th:block>

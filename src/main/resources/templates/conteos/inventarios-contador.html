@@ -8,8 +8,10 @@
     <link rel="stylesheet" th:href="@{/css/pages/inventarios-contador.css}">
 </head>
 <body>
-<div class="count-picker-shell">
-    <div class="app-main count-picker-main">
+<div class="app-shell">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <div th:replace="~{fragments/sidebar :: sidebar('inventarios')}"></div>
+    <div class="app-main">
         <div th:replace="~{fragments/topbar :: topbar('Conteos disponibles')}"></div>
         <main class="page-content count-picker-content">
             <header class="count-picker-heading">

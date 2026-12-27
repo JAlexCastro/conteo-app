@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse | Aviso</title>
+    <link rel="stylesheet" th:href="@{/css/base/app.css}">
+</head>
+<body>
+<main class="error-page">
+    <section class="error-card" th:switch="${status}">
+        <span th:text="|Código ${status}|">Código</span>
+        <th:block th:case="403">
+            <h1>No tienes acceso a este módulo</h1>
+            <p>Tu rol no permite realizar esta acción. Si la necesitas, pídela a un administrador.</p>
+        </th:block>
+        <th:block th:case="404">
+            <h1>No encontramos esta página</h1>
+            <p>Revisa la dirección o vuelve al inicio.</p>
+        </th:block>
+        <th:block th:case="*">
+            <h1>No se pudo completar la operación</h1>
+            <p>Vuelve al inicio e inténtalo otra vez. Si se repite, avisa a un administrador.</p>
+        </th:block>
+        <a th:href="@{/}">Volver al inicio</a>
+    </section>
+</main>
+</body>
+</html>

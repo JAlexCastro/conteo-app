@@ -1,6 +1,7 @@
 package com.example.conteoApp.reporte.presentation;
 
 import com.example.conteoApp.reporte.domain.ComparacionStockItem;
+import com.example.conteoApp.reporte.domain.FiltroComparacion;
 import com.example.conteoApp.inventario.domain.Inventario;
 import com.example.conteoApp.reporte.application.ComparacionInventarioService;
 import com.example.conteoApp.reporte.infrastructure.excel.ExcelComparacionStockService;
@@ -12,12 +13,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 
 @Controller
 @RequestMapping("/stock/comparar")
@@ -56,6 +60,8 @@ public class ComparacionStockController {
             model.addAttribute("totalStockChile", FormatoNumeroChile.formatear(totalStock(comparacion)));
             model.addAttribute("totalInventariadoChile", FormatoNumeroChile.formatear(totalInventariado(comparacion)));
             model.addAttribute("totalDiferenciaChile", FormatoNumeroChile.formatear(totalInventariado(comparacion).subtract(totalStock(comparacion))));
+            model.addAttribute("usuarios", opciones(comparacion, ComparacionStockItem::getUsuario));
+            model.addAttribute("bodegas", opciones(comparacion, ComparacionStockItem::getBodega));
             model.addAttribute("formatos", comparacion.stream()
                     .map(ComparacionStockItem::getFormato)
                     .filter(java.util.Objects::nonNull)
@@ -68,20 +74,29 @@ public class ComparacionStockController {
     }
 
     @GetMapping("/exportar")
-    public ResponseEntity<byte[]> exportar(@RequestParam Long inventarioId) throws IOException {
+    public ResponseEntity<byte[]> exportar(@RequestParam Long inventarioId,
+                                           @ModelAttribute FiltroComparacion filtro) throws IOException {
         Inventario inventario = inventarioService.listarInventarios().stream()
                 .filter(item -> item.getId().equals(inventarioId)).findFirst().orElse(null);
         if (inventario == null) return ResponseEntity.notFound().build();
-        byte[] file = excelService.exportar(inventario.getNombre(), comparacionService.comparar(inventarioId));
+        String filtros = filtro.descripcion();
+        byte[] file = excelService.exportar(inventario.getNombre(), filtros,
+                filtro.aplicar(comparacionService.comparar(inventarioId)));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=comparacion_inventario_" + inventarioId + ".xlsx")
+                        "attachment; filename=comparacion_inventario_" + inventarioId
+                                + (filtros.isEmpty() ? "" : "_filtrado") + ".xlsx")
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(file);
     }
 
+    private List<String> opciones(List<ComparacionStockItem> items, Function<ComparacionStockItem, String> valor) {
+        return items.stream().map(valor).filter(Objects::nonNull).distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
     private BigDecimal totalStock(List<ComparacionStockItem> items) {
-        return items.stream().map(ComparacionStockItem::getStockActual).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return items.stream().map(ComparacionStockItem::getStockInicial).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private BigDecimal totalInventariado(List<ComparacionStockItem> items) {
