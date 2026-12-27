@@ -19,19 +19,19 @@
             <header class="page-heading">
                 <div><h1>Administrar usuarios</h1><p>Gestiona accesos y roles de la aplicación.</p></div>
             </header>
-            <section class="section-card">
+            <section class="users-card">
                 <h2>Crear usuario</h2>
-                <form id="crearUsuario" class="form-grid">
-                    <label class="form-group">Nombre de usuario<input name="username" maxlength="100" required></label>
-                    <label class="form-group">Contraseña inicial<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
-                    <label class="form-group">Rol<select name="role" required><option value="CONTADOR">CONTADOR</option><option value="FISCALIZADOR">FISCALIZADOR</option><option value="MASTER">MASTER</option></select></label>
-                    <button class="btn-primary" type="submit">Crear usuario</button>
+                <form id="crearUsuario" class="users-form">
+                    <label class="users-field">Nombre de usuario<input name="username" maxlength="100" required></label>
+                    <label class="users-field">Contraseña inicial<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+                    <label class="users-field">Rol<select name="role" required><option value="CONTADOR">CONTADOR</option><option value="FISCALIZADOR">FISCALIZADOR</option><option value="MASTER">MASTER</option></select></label>
+                    <button class="users-submit" type="submit">Crear usuario</button>
                 </form>
             </section>
-            <div id="usuariosMensaje" class="alert" role="status" hidden></div>
-            <section class="section-card">
+            <div id="usuariosMensaje" class="users-alert" role="status" hidden></div>
+            <section class="users-card">
                 <h2>Cuentas existentes</h2>
-                <div class="table-wrapper"><table class="data-table">
+                <div class="users-table-wrap"><table class="users-table">
                     <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Contraseña</th><th>Acciones</th></tr></thead>
                     <tbody id="usuariosTabla"></tbody>
                 </table></div>

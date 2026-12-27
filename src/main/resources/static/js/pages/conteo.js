@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const nivelGroup = document.getElementById("nivelGroup");
     const posicionGroup = document.getElementById("posicionGroup");
     const locationMessage = document.getElementById("locationMessage");
+    const rackConfigurationMessage = document.getElementById("rackConfigurationMessage");
     const warehouses = [...document.querySelectorAll("#warehouseData .warehouse-data")];
     const products = [...document.querySelectorAll("#stockData .stock-product")].map(item => ({
         id: item.dataset.id,
@@ -33,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
         reset(posicion, "Seleccionar posición");
         fila.value = "";
         locationMessage.hidden = true;
+        rackConfigurationMessage.hidden = true;
         if (!data) {
             rackGroup.hidden = nivelGroup.hidden = posicionGroup.hidden = true;
             return;
@@ -42,7 +44,9 @@ document.addEventListener("DOMContentLoaded", () => {
         nivelGroup.hidden = !usesRacks;
         posicionGroup.hidden = false;
         if (usesRacks) {
-            data.querySelectorAll(".rack-data").forEach(item => add(rack, item.dataset.id, item.dataset.code || item.dataset.id));
+            const configuredRacks = [...data.querySelectorAll(".rack-data")];
+            configuredRacks.forEach(item => add(rack, item.dataset.id, item.dataset.code || item.dataset.id));
+            rackConfigurationMessage.hidden = configuredRacks.length > 0;
         } else if (!data.querySelector(".warehouse-position-data")) {
             posicionGroup.hidden = true;
             locationMessage.hidden = false;

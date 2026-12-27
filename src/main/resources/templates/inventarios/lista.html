@@ -9,6 +9,7 @@
     <title>Warehouse | Inventarios</title>
 
     <link rel="stylesheet" th:href="@{/css/base/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pages/inventarios.css}">
 
     <style>
         .page-heading {
@@ -124,7 +125,7 @@
                     <p>Administra y controla los inventarios físicos.</p>
                 </div>
 
-                <a th:href="@{/inventarios/nuevo}" class="btn-primary">
+                <a th:if="${administrador}" th:href="@{/inventarios/nuevo}" class="btn-primary">
                     + Nuevo inventario
                 </a>
 
@@ -171,14 +172,15 @@
                             <td th:text="${#lists.size(inventario.registros)}">
                             </td>
 
-                            <td>
-                                <a th:href="@{/inventarios/{id}(id=${inventario.id})}">
+                            <td class="inventory-action-cell">
+                                <div class="inventory-action-links">
+                                <a class="inventory-action inventory-action-detail" th:href="@{/inventarios/{id}(id=${inventario.id})}">
                                     Ver detalle
                                 </a>
-                                <a th:href="@{/stock/comparar(inventarioId=${inventario.id})}"
-                                   style="margin-left: 10px;">
+                                <a class="inventory-action inventory-action-compare" th:href="@{/stock/comparar(inventarioId=${inventario.id})}">
                                     Comparar stock
                                 </a>
+                                </div>
                             </td>
 
                         </tr>

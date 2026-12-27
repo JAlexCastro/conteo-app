@@ -12,10 +12,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.*;
 
 @Service
 public class ExcelRackService {
+
+    private static final String HOJA_UBICACIONES = "POSICIONES Y RACK - BODEGA";
+    private static final int FILAS_BUSQUEDA_ENCABEZADO = 10;
 
     private final BodegaService bodegaService;
 
@@ -54,41 +58,29 @@ public class ExcelRackService {
                         "El Excel no contiene hojas.");
             }
 
-            // Lee la primera hoja del archivo.
-            Sheet sheet = workbook.getSheetAt(0);
+            // Lee la lista completa de ubicaciones; si no existe, la primera hoja.
+            Sheet sheet = buscarHoja(workbook);
 
             DataFormatter formatter = new DataFormatter(Locale.ROOT);
 
             FormulaEvaluator evaluator =
                     workbook.getCreationHelper().createFormulaEvaluator();
 
-            Row encabezado = sheet.getRow(0);
-
-            if (encabezado == null) {
-                throw new IllegalArgumentException(
-                        "Falta la fila de encabezados.");
-            }
-
-            // Identificar columnas.
+            // Los encabezados pueden no estar en la primera fila.
             Map<String, Integer> columnas = new HashMap<>();
+            int filaEncabezado = buscarEncabezado(
+                    sheet, formatter, evaluator, columnas);
 
-            for (Cell cell : encabezado) {
-
-                String columna = normalizarEncabezado(
-                        formatter.formatCellValue(cell, evaluator));
-
-                if (!columna.isBlank()) {
-                    columnas.put(columna, cell.getColumnIndex());
-                }
-            }
-
-            int colBodega = requerida(columnas, "bodega");
+            // La lista completa llama "UBICACIÓN" a la columna de la bodega.
+            int colBodega = columnas.containsKey("bodega")
+                    ? columnas.get("bodega")
+                    : requerida(columnas, "ubicacion");
             int colRack = requerida(columnas, "rack");
             int colPosicion = requerida(columnas, "posicion");
             int colRow = requerida(columnas, "row");
 
             // Leer filas del Excel.
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+            for (int i = filaEncabezado + 1; i <= sheet.getLastRowNum(); i++) {
 
                 Row filaExcel = sheet.getRow(i);
 
@@ -227,6 +219,70 @@ public class ExcelRackService {
     }
 
     // =================================
+    // UBICAR HOJA Y ENCABEZADOS
+    // =================================
+
+    private Sheet buscarHoja(Workbook workbook) {
+
+        for (Sheet hoja : workbook) {
+            if (normalizarNombre(hoja.getSheetName())
+                    .equals(normalizarNombre(HOJA_UBICACIONES))) {
+                return hoja;
+            }
+        }
+
+        return workbook.getSheetAt(0);
+    }
+
+    /**
+     * Busca la fila que contiene RACK, POSICION, ROW y BODEGA (o UBICACIÓN),
+     * y guarda en qué columna está cada encabezado.
+     */
+    private int buscarEncabezado(
+            Sheet sheet,
+            DataFormatter formatter,
+            FormulaEvaluator evaluator,
+            Map<String, Integer> columnas) {
+
+        int ultima = Math.min(
+                sheet.getLastRowNum(), FILAS_BUSQUEDA_ENCABEZADO - 1);
+
+        for (int i = 0; i <= ultima; i++) {
+
+            Row fila = sheet.getRow(i);
+
+            if (fila == null) {
+                continue;
+            }
+
+            columnas.clear();
+
+            for (Cell cell : fila) {
+
+                String columna = normalizarEncabezado(
+                        formatter.formatCellValue(cell, evaluator));
+
+                if (!columna.isBlank()) {
+                    columnas.putIfAbsent(columna, cell.getColumnIndex());
+                }
+            }
+
+            if (columnas.containsKey("rack")
+                    && columnas.containsKey("posicion")
+                    && columnas.containsKey("row")
+                    && (columnas.containsKey("bodega")
+                        || columnas.containsKey("ubicacion"))) {
+                return i;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Faltan columnas requeridas en la hoja \""
+                        + sheet.getSheetName()
+                        + "\": BODEGA (o UBICACIÓN), RACK, POSICION y ROW.");
+    }
+
+    // =================================
     // VALIDAR ENCABEZADOS
     // =================================
 
@@ -274,7 +330,8 @@ public class ExcelRackService {
             return "";
         }
 
-        return texto
+        // Quita las tildes: "POSICIÓN" y "POSICION" son la misma columna.
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
                 .replace("\uFEFF", "")
                 .replace("\u00A0", "")
                 .replace("\u200B", "")

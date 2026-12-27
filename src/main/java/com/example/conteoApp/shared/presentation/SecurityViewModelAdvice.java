@@ -14,4 +14,22 @@ public class SecurityViewModelAdvice {
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_MASTER")
                         || authority.getAuthority().equals("ROLE_FISCALIZADOR"));
     }
+
+    @ModelAttribute("nombreUsuario")
+    public String nombreUsuario() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal()) ? "" : authentication.getName();
+    }
+
+    @ModelAttribute("rolUsuarioActual")
+    public String rolUsuarioActual() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) return "";
+        return authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .findFirst().orElse("");
+    }
 }

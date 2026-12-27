@@ -140,7 +140,7 @@
                  AVANCE DEL INVENTARIO
             ====================================== -->
 
-            <section class="section-card">
+                    <section class="section-card">
 
                 <div class="section-heading">
 
@@ -295,7 +295,7 @@
 
                                 </a>
 
-                                <form th:if="${inventario.estado.name() == 'EN_EJECUCION'}"
+                                <form th:if="${administrador and inventario.estado.name() == 'EN_EJECUCION'}"
                                       th:action="@{/inventarios/{id}/conteos/{registroId}/eliminar(id=${inventario.id},registroId=${registro.id})}"
                                       method="post"
                                       class="form-eliminar-conteo"
@@ -333,7 +333,7 @@
                  ACCIONES DEL INVENTARIO
             ====================================== -->
 
-            <section class="section-card">
+            <section class="section-card" th:if="${administrador}">
 
                 <div class="section-heading">
 

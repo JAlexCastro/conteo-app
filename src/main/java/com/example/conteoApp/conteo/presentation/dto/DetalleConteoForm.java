@@ -14,11 +14,21 @@ public class DetalleConteoForm {
     private LocalDate fechaVencimiento;
     private String observaciones;
 
+    // Solo para mostrar en pantalla. No tienen setters: el navegador no puede enviarlos.
+    private String codigoProducto;
+    private String nombreProducto;
+
     public DetalleConteo toDomain() {
         DetalleConteo detalle = new DetalleConteo(null, null, null, lote, cantidadFisica, fechaVencimiento, observaciones);
         detalle.setStockItemId(stockItemId);
         return detalle;
     }
+    public void mostrarProducto(String codigo, String nombre) {
+        this.codigoProducto = codigo;
+        this.nombreProducto = nombre;
+    }
+    public String getCodigoProducto() { return codigoProducto; }
+    public String getNombreProducto() { return nombreProducto; }
     public Long getStockItemId() { return stockItemId; }
     public void setStockItemId(Long stockItemId) { this.stockItemId = stockItemId; }
     public String getLote() { return lote; }

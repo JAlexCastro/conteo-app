@@ -37,7 +37,7 @@
                     </p>
                 </div>
 
-                <a th:href="@{/inventarios/contar}"
+                <a th:href="${urlVolverInventarios}"
                    class="btn-secondary">
                     Volver a inventarios
                 </a>
@@ -148,6 +148,10 @@
                         El conteo se registrará directamente en la bodega.
 
                     </div>
+                    <div class="location-message location-warning" id="rackConfigurationMessage" hidden>
+                        <span>Esta bodega está configurada con racks, pero no tiene racks disponibles. Configura sus racks y ubicaciones antes de registrar conteos.</span>
+                        <a th:if="${administrador}" th:href="@{/bodegas}">Configurar bodegas y racks</a>
+                    </div>
 
                     <!-- =====================================
                          DATOS DE BODEGAS Y RACKS
@@ -209,6 +213,10 @@
                             <h3>2. Productos encontrados</h3>
                             <p>Agrega productos, lotes, cantidades físicas, fechas de vencimiento y observaciones.</p>
                         </div>
+                    </div>
+
+                    <div class="conteo-stock-empty" th:if="${#lists.isEmpty(productos)}" role="status">
+                        Este inventario no tiene líneas de stock en su fotografía inicial. No se pueden agregar productos al conteo hasta crear un inventario después de importar stock.
                     </div>
 
                     <div id="productosEncontrados">

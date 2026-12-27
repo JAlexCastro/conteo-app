@@ -126,7 +126,8 @@ public class InventarioController {
     @GetMapping("/{id}/conteo")
     public String mostrarFormularioConteo(
             @PathVariable Long id,
-            Model model) {
+            Model model,
+            Authentication authentication) {
 
         Inventario inventario =
                 inventarioService.obtenerInventario(id);
@@ -136,12 +137,21 @@ public class InventarioController {
         }
 
         model.addAttribute("inventario", inventario);
+        boolean administrador = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_MASTER")
+                        || authority.getAuthority().equals("ROLE_FISCALIZADOR"));
+        model.addAttribute("urlVolverInventarios", administrador ? "/inventarios" : "/inventarios/contar");
         Object registroPendiente = model.asMap().get("registroPendiente");
         ConteoForm formulario = registroPendiente instanceof ConteoForm
                 ? (ConteoForm) registroPendiente : new ConteoForm();
         if (formulario.getDetalles() == null || formulario.getDetalles().isEmpty()) {
             formulario.setDetalles(new java.util.ArrayList<>(java.util.List.of(new DetalleConteoForm())));
         }
+        // El código y el nombre visibles salen siempre del snapshot del inventario.
+        formulario.getDetalles().forEach(detalle -> inventario.getStockInicial().stream()
+                .filter(linea -> linea.getStockItemId().equals(detalle.getStockItemId()))
+                .findFirst()
+                .ifPresent(linea -> detalle.mostrarProducto(linea.getCodigo(), linea.getNombre())));
         model.addAttribute("registro", formulario);
         model.addAttribute("confirmarActualizacion",
                 Boolean.TRUE.equals(model.asMap().get("confirmarActualizacion")));

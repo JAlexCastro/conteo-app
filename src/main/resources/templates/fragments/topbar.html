@@ -25,6 +25,19 @@
 
     <div class="topbar-right">
         <span class="system-label">Sistema de inventarios</span>
+        <div class="account-panel" aria-label="Sesión actual">
+            <div class="account-identity">
+                <strong th:text="${nombreUsuario}">usuario</strong>
+                <span class="account-role" th:text="${rolUsuarioActual}">ROL</span>
+            </div>
+            <form class="logout-form" th:action="@{/logout}" method="post">
+                <button type="submit" class="logout-button" aria-label="Cerrar sesión">
+                    <span aria-hidden="true">↪</span>
+                    <span class="logout-full">Cerrar sesión</span>
+                    <span class="logout-short">Salir</span>
+                </button>
+            </form>
+        </div>
     </div>
 
 </header>

@@ -106,7 +106,7 @@
             <section class="compare-empty" th:if="${inventarios.isEmpty()}">
                 <h2>No hay inventarios</h2>
                 <p>Crea un inventario y registra sus conteos para poder compararlo con Stock actual.</p>
-                <a th:href="@{/inventarios/nuevo}">Crear inventario</a>
+                <a th:if="${administrador}" th:href="@{/inventarios/nuevo}">Crear inventario</a>
             </section>
         </main>
     </div>

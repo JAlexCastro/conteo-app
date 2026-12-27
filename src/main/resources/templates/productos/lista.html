@@ -29,7 +29,7 @@
             <div class="stock-heading">
                 <div>
                     <h2>Gestión de Productos</h2>
-                    <p>Busca productos existentes y actualiza sus datos.</p>
+                    <p>Crea productos, busca los existentes y actualiza sus datos.</p>
                 </div>
 
                 <span class="stock-status">
@@ -53,12 +53,13 @@
             <!-- FORMULARIO DE PRODUCTO -->
             <section class="product-form-card"
                      id="formProducto"
-                     th:attr="data-editing=${productoSeleccionado}"
-                     th:if="${productoSeleccionado}"
+                     th:attr="data-editing=${productoSeleccionado or modoNuevo}"
+                     th:if="${productoSeleccionado or modoNuevo}"
                      hidden>
 
                 <div class="form-header">
-                    <h3 id="tituloFormulario">Editar producto</h3>
+                    <h3 id="tituloFormulario"
+                        th:text="${modoNuevo} ? 'Nuevo producto' : 'Editar producto'">Editar producto</h3>
 
                     <button type="button"
                             class="btn btn-light"
@@ -67,7 +68,7 @@
                     </button>
                 </div>
 
-                <form th:action="@{/productos/{id}/guardar(id=${producto.id})}"
+                <form th:action="${modoNuevo} ? @{/productos/crear} : @{/productos/{id}/guardar(id=${producto.id})}"
                       th:object="${producto}"
                       method="post"
                       id="formGuardarProducto">
@@ -114,7 +115,8 @@
                     <div class="form-actions">
                         <button type="submit"
                                 class="btn btn-primary"
-                                id="btnGuardarProducto">
+                                id="btnGuardarProducto"
+                                th:text="${modoNuevo} ? 'Crear producto' : 'Guardar cambios'">
                             Guardar cambios
                         </button>
 
@@ -131,6 +133,11 @@
                         <h3>Productos registrados</h3>
                         <p>Listado general de productos disponibles.</p>
                     </div>
+
+                    <a th:href="@{/productos(nuevo=true)}"
+                       class="btn btn-primary">
+                        Nuevo producto
+                    </a>
                 </div>
 
                 <!-- BUSCADOR -->

@@ -5,19 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Seleccionar inventario</title>
     <link rel="stylesheet" th:href="@{/css/base/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pages/inventarios-contador.css}">
 </head>
 <body>
-<main class="page-content">
-    <h1>Selecciona un inventario para contar</h1>
-    <p>Solo se muestran inventarios que aceptan conteos.</p>
-    <div class="empty-state" th:if="${#lists.isEmpty(inventarios)}">No hay inventarios en ejecución.</div>
-    <div class="inventory-grid" th:unless="${#lists.isEmpty(inventarios)}">
-        <article class="inventory-card" th:each="inventario : ${inventarios}">
-            <h2 th:text="${inventario.nombre}">Inventario</h2>
-            <a class="button-primary" th:href="@{/inventarios/{id}/conteo(id=${inventario.id})}">Abrir conteo físico</a>
-        </article>
+<div class="count-picker-shell">
+    <div class="app-main count-picker-main">
+        <div th:replace="~{fragments/topbar :: topbar('Conteos disponibles')}"></div>
+        <main class="page-content count-picker-content">
+            <header class="count-picker-heading">
+                <div><h1>Selecciona un inventario para contar</h1><p>Solo se muestran inventarios que aceptan conteos.</p></div>
+            </header>
+            <div class="count-picker-empty" th:if="${#lists.isEmpty(inventarios)}">No hay inventarios en ejecución.</div>
+            <div class="count-picker-grid" th:unless="${#lists.isEmpty(inventarios)}">
+                <article class="count-picker-card" th:each="inventario : ${inventarios}">
+                    <span class="count-picker-label">Inventario disponible</span>
+                    <h2 th:text="${inventario.nombre}">Inventario</h2>
+                    <span class="count-picker-status">En ejecución</span>
+                    <a class="count-picker-action" th:href="@{/inventarios/{id}/conteo(id=${inventario.id})}">Abrir conteo físico <span aria-hidden="true">→</span></a>
+                </article>
+            </div>
+        </main>
     </div>
-    <form method="post" th:action="@{/logout}"><button type="submit">Cerrar sesión</button></form>
-</main>
+</div>
+<script th:src="@{/js/components/app.js}"></script>
 </body>
 </html>

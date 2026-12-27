@@ -26,7 +26,10 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
                 .requestMatchers("/ws/**").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
-                .requestMatchers(HttpMethod.GET, "/inventarios/contar", "/inventarios/*/conteo", "/inventarios/*/conteos/sync").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
+                .requestMatchers(HttpMethod.GET, "/inventarios/nuevo").hasAnyRole("MASTER", "FISCALIZADOR")
+                .requestMatchers(HttpMethod.GET, "/inventarios", "/inventarios/", "/inventarios/**",
+                        "/stock/comparar", "/stock/comparar/**")
+                    .hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
                 .requestMatchers(HttpMethod.POST, "/inventarios/*/conteos").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
                 .anyRequest().hasAnyRole("MASTER", "FISCALIZADOR"))
             .formLogin(form -> form.loginPage("/login").successHandler(success).permitAll())

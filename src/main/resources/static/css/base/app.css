@@ -219,6 +219,15 @@ button {
     gap: 15px;
 }
 
+.account-panel { display: flex; align-items: center; gap: 12px; }
+.account-identity { display: flex; align-items: flex-end; flex-direction: column; gap: 3px; }
+.account-identity strong { max-width: 180px; overflow: hidden; color: var(--text-primary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.account-role { color: var(--text-secondary); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.logout-form { margin: 0; }
+.logout-button { min-height: 38px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; }
+.logout-button:hover { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.logout-short { display: none; }
+
 .breadcrumb {
     display: flex;
     align-items: center;
@@ -309,6 +318,10 @@ button {
         padding: 0 16px;
     }
 
+    .topbar-right { gap: 10px; }
+    .account-panel { gap: 8px; }
+    .account-identity strong { max-width: 115px; }
+
     .menu-toggle {
         display: flex;
         width: 40px;
@@ -340,6 +353,14 @@ button {
     .page-content {
         padding: 18px 14px;
     }
+}
+
+@media (max-width: 520px) {
+    .system-label { display: none; }
+    .account-identity { display: none; }
+    .logout-button { min-height: 40px; padding: 0 10px; }
+    .logout-full { display: none; }
+    .logout-short { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {

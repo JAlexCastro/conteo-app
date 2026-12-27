@@ -1,5 +1,6 @@
 package com.example.conteoApp.producto.infrastructure.persistence;
 
+import com.example.conteoApp.producto.domain.Formato;
 import com.example.conteoApp.producto.domain.Producto;
 import com.example.conteoApp.producto.domain.ProductoRepository;
 import org.springframework.stereotype.Repository;
@@ -23,6 +24,16 @@ public class JpaProductoPersistenceAdapter implements ProductoRepository {
     @Override @Transactional(readOnly = true)
     public Optional<Producto> buscarPorId(Long id) {
         return repository.findById(id).filter(ProductoEntity::isActivo).map(this::toDomain);
+    }
+
+    @Override @Transactional(readOnly = true)
+    public boolean existeConCodigo(String codigo) {
+        return repository.existsByCodigoIgnoreCase(codigo);
+    }
+
+    @Override
+    public Producto crear(String codigo, String nombre, Formato formato) {
+        return toDomain(repository.saveAndFlush(new ProductoEntity(codigo, nombre, formato)));
     }
 
     @Override @Transactional(readOnly = true)

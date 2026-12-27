@@ -5,17 +5,19 @@ import com.example.conteoApp.producto.domain.Formato;
 import com.example.conteoApp.stock.domain.StockItem;
 
 import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ExcelStockService {
+
+    private static final String HOJA_STOCK = "Stock General";
 
     public List<StockItem> importar(MultipartFile archivo)
             throws IOException {
@@ -30,7 +32,7 @@ public class ExcelStockService {
         try (Workbook workbook =
                      WorkbookFactory.create(archivo.getInputStream())) {
 
-            Sheet hoja = workbook.getSheetAt(0);
+            Sheet hoja = buscarHoja(workbook);
 
             if (hoja == null || hoja.getPhysicalNumberOfRows() < 2) {
                 throw new IllegalArgumentException(
@@ -76,10 +78,10 @@ public class ExcelStockService {
                 String descripcion = leerTexto(
                         fila, colDescripcion, formatter);
 
-                String cantidadTexto = leerTexto(
-                        fila, colStock, formatter);
+                BigDecimal cantidad = leerCantidad(
+                        fila, colStock, formatter, i + 1);
 
-                if (codigo.isBlank() || descripcion.isBlank() || cantidadTexto.isBlank()) {
+                if (codigo.isBlank() || descripcion.isBlank() || cantidad == null) {
                     continue;
                 }
 
@@ -89,12 +91,6 @@ public class ExcelStockService {
                 Formato formato = convertirFormato(
                         unidad, i + 1);
 
-                BigDecimal cantidad = convertirCantidad(
-                        cantidadTexto, i + 1);
-
-                if (cantidad == null) {
-                    continue;
-                }
                 StockItem item = new StockItem();
 
                 item.setCodigoProducto(codigo);
@@ -125,6 +121,60 @@ public class ExcelStockService {
         }
 
         return resultados;
+    }
+
+    /**
+     * Lee la hoja "Stock General". Si el archivo tiene una sola hoja, usa esa.
+     */
+    private Sheet buscarHoja(Workbook workbook) {
+
+        for (Sheet hoja : workbook) {
+            if (hoja.getSheetName().trim().equalsIgnoreCase(HOJA_STOCK)) {
+                return hoja;
+            }
+        }
+
+        if (workbook.getNumberOfSheets() == 1) {
+            return workbook.getSheetAt(0);
+        }
+
+        throw new IllegalArgumentException(
+                "El Excel debe tener una hoja llamada \"" + HOJA_STOCK + "\".");
+    }
+
+    /**
+     * Las celdas numéricas se leen por su valor, no por el texto visible,
+     * para que el resultado no dependa del idioma del equipo.
+     */
+    private BigDecimal leerCantidad(
+            Row fila,
+            int columna,
+            DataFormatter formatter,
+            int numeroFila) {
+
+        Cell celda = fila.getCell(
+                columna, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+
+        if (celda == null) {
+            return null;
+        }
+
+        CellType tipo = celda.getCellType() == CellType.FORMULA
+                ? celda.getCachedFormulaResultType()
+                : celda.getCellType();
+
+        if (tipo == CellType.NUMERIC) {
+            return BigDecimal.valueOf(celda.getNumericCellValue())
+                    .setScale(3, RoundingMode.HALF_UP);
+        }
+
+        if (tipo == CellType.STRING) {
+            return convertirCantidad(
+                    celda.getStringCellValue(), numeroFila);
+        }
+
+        return convertirCantidad(
+                formatter.formatCellValue(celda), numeroFila);
     }
 
     private int buscarColumna(

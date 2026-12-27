@@ -1,0 +1,26 @@
+.inventory-action-cell { min-width: 235px; }
+.inventory-action-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inventory-action {
+    min-height: 36px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #334155;
+    background: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 650;
+    transition: .15s ease;
+}
+.inventory-action-detail { border-color: #2563eb; background: #2563eb; color: #fff; }
+.inventory-action-detail:hover { border-color: #1d4ed8; background: #1d4ed8; }
+.inventory-action-compare:hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+
+@media (max-width: 768px) {
+    .inventory-action-cell { min-width: 210px; }
+    .inventory-action { min-height: 40px; padding: 0 10px; }
+}

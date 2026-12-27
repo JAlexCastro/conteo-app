@@ -268,7 +268,8 @@ class InventoryPersistenceIntegrationTest {
         SecurityContextHolder.clearContext();
 
         stockService.eliminarTodos();
-        assertEquals(0, productoRepository.count());
+        // Eliminar el stock no elimina el catálogo de productos.
+        assertEquals(1, productoRepository.count());
         assertEquals(13, inventarioService.obtenerInventario(inventario.getId()).getStockInicial().size());
     }
 }

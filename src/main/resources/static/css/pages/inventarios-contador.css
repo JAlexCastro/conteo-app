@@ -1,0 +1,15 @@
+.count-picker-main { margin-left: 0; }
+.count-picker-shell .menu-toggle { display: none; }
+.count-picker-content { max-width: 1200px; }
+.count-picker-heading { margin: 5px 0 24px; }
+.count-picker-heading h1 { margin-bottom: 6px; font-size: 26px; }
+.count-picker-heading p { color: #64748b; }
+.count-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.count-picker-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 200px; padding: 20px; border: 1px solid #dbe4ef; border-radius: 13px; background: #fff; box-shadow: 0 5px 20px rgba(23, 36, 59, .045); }
+.count-picker-label { color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.count-picker-card h2 { margin: 12px 0; font-size: 19px; }
+.count-picker-status { padding: 5px 9px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 11px; font-weight: 700; }
+.count-picker-action { min-height: 42px; width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 0 13px; border-radius: 8px; background: #2563eb; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; }
+.count-picker-action:hover { background: #1d4ed8; }
+.count-picker-empty { padding: 26px; border: 1px dashed #cbd5e1; border-radius: 12px; background: #fff; color: #64748b; text-align: center; }
+@media (max-width: 600px) { .count-picker-heading h1 { font-size: 22px; } .count-picker-grid { grid-template-columns: minmax(0, 1fr); } }

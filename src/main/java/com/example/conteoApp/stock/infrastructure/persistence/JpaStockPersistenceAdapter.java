@@ -58,30 +58,29 @@ public class JpaStockPersistenceAdapter implements StockPersistencePort {
             stockRepository.save(new StockRecordEntity(producto(item), item.getCantidad(), item.getBodega(), item.getLote(), item.getUbicacion()));
         }
         stockRepository.flush();
-        productoRepository.eliminarProductosSinStock();
     }
 
     @Override
     public void eliminar(Long id) {
         stockRepository.deleteById(id);
         stockRepository.flush();
-        productoRepository.eliminarProductosSinStock();
     }
 
     @Override
     public void eliminarTodos() {
         stockRepository.deleteAllInBatch();
-        productoRepository.deleteAllInBatch();
     }
     @Override @Transactional(readOnly = true) public int totalRegistros() { return Math.toIntExact(stockRepository.count()); }
 
+    /**
+     * Usa el producto del catálogo o lo crea si el código es nuevo.
+     * Nunca modifica un producto existente: eso se hace desde el módulo Productos.
+     */
     private ProductoEntity producto(StockItem item) {
         String codigo = item.getCodigoProducto().trim();
-        ProductoEntity entity = productoRepository.findByCodigo(codigo)
-                .orElseGet(() -> new ProductoEntity(codigo, item.getNombreProducto().trim(), item.getFormato()));
-        entity.setNombre(item.getNombreProducto().trim());
-        entity.setFormato(item.getFormato());
-        return productoRepository.save(entity);
+        return productoRepository.findFirstByCodigoIgnoreCaseOrderByIdAsc(codigo)
+                .orElseGet(() -> productoRepository.save(
+                        new ProductoEntity(codigo, item.getNombreProducto().trim(), item.getFormato())));
     }
 
     private StockItem toDomain(StockRecordEntity entity) {
