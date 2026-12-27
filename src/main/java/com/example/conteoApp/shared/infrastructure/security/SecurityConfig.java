@@ -25,6 +25,8 @@ public class SecurityConfig {
         };
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
+                // Solo redirige a la pantalla inicial de cada rol.
+                .requestMatchers(HttpMethod.GET, "/").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
                 .requestMatchers("/ws/**").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
                 .requestMatchers(HttpMethod.GET, "/inventarios/nuevo").hasAnyRole("MASTER", "FISCALIZADOR")
                 .requestMatchers(HttpMethod.GET, "/inventarios", "/inventarios/", "/inventarios/**",
