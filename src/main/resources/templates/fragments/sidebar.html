@@ -40,6 +40,14 @@
             <span>Inventarios</span>
         </a>
 
+        <a th:if="${administrador}"
+           th:href="@{/usuarios/administrar}"
+           class="nav-item"
+           th:classappend="${activeModule == 'usuarios'} ? ' active' : ''">
+            <span class="nav-icon">♙</span>
+            <span>Usuarios</span>
+        </a>
+
         <span class="nav-section-title">EXISTENCIAS</span>
 
         <a th:href="@{/stock/actual}"

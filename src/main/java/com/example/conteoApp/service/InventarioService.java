@@ -11,6 +11,15 @@ import com.example.conteoApp.model.StockItem;
 import com.example.conteoApp.model.Ubicacion;
 import com.example.conteoApp.exception.UbicacionYaContadaException;
 import com.example.conteoApp.repository.InventarioJpaRepository;
+import com.example.conteoApp.repository.RegistroConteoJpaRepository;
+import com.example.conteoApp.security.ConteoAuditoriaEntity;
+import com.example.conteoApp.security.ConteoAuditoriaRepository;
+import com.example.conteoApp.security.RolUsuario;
+import com.example.conteoApp.security.UsuarioEntity;
+import com.example.conteoApp.security.UsuarioJpaRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
@@ -28,22 +37,34 @@ public class InventarioService {
     private final StockService stockService;
     private final BodegaService bodegaService;
     private final InventarioJpaRepository inventarioRepository;
+    private final RegistroConteoJpaRepository registroRepository;
+    private final UsuarioJpaRepository usuarioRepository;
+    private final ConteoAuditoriaRepository auditoriaRepository;
+    private final ApplicationEventPublisher events;
 
     public InventarioService(
             StockService stockService,
             BodegaService bodegaService,
-            InventarioJpaRepository inventarioRepository) {
+            InventarioJpaRepository inventarioRepository,
+            RegistroConteoJpaRepository registroRepository,
+            UsuarioJpaRepository usuarioRepository,
+            ConteoAuditoriaRepository auditoriaRepository,
+            ApplicationEventPublisher events) {
 
         this.stockService = stockService;
         this.bodegaService = bodegaService;
         this.inventarioRepository = inventarioRepository;
+        this.registroRepository = registroRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.auditoriaRepository = auditoriaRepository;
+        this.events = events;
     }
 
     /**
      * Crea un inventario utilizando una fotografía del Stock Actual.
      * Cada registro de stock se conserva como una línea independiente.
      */
-    public synchronized Inventario crearInventario(String nombre) {
+    public Inventario crearInventario(String nombre) {
 
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -84,11 +105,11 @@ public class InventarioService {
         return inventarioRepository.save(inventario);
     }
 
-    public synchronized List<Inventario> listarInventarios() {
+    public List<Inventario> listarInventarios() {
         return inventarioRepository.findAll();
     }
 
-    public synchronized Inventario obtenerInventario(Long id) {
+    public Inventario obtenerInventario(Long id) {
 
         Inventario inventario = inventarioRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
         hidratarDetalles(inventario);
@@ -98,12 +119,15 @@ public class InventarioService {
     /**
      * Registra un conteo físico dentro de un inventario.
      */
-    public synchronized RegistroConteo registrarConteo(
+    public RegistroConteo registrarConteo(
             Long idInventario,
             RegistroConteo registro,
             boolean actualizarExistente) {
 
-        Inventario inventario = obtenerInventario(idInventario);
+        Inventario inventario = inventarioRepository.findByIdForCount(idInventario)
+                .orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
+        hidratarDetalles(inventario);
+        UsuarioEntity actor = usuarioActual();
 
         validarInventarioAbierto(inventario);
         validarRegistro(registro);
@@ -141,22 +165,67 @@ public class InventarioService {
                 .findFirst()
                 .orElse(null);
 
+        validarSnapshotsNoContados(inventario, registro, existente);
+
         if (existente != null) {
             if (!actualizarExistente) {
                 throw new UbicacionYaContadaException();
             }
+            if (actor.getRole() == RolUsuario.CONTADOR) {
+                throw new IllegalStateException("Esta ubicación ya fue contada. Solo MASTER o FISCALIZADOR pueden corregir el registro.");
+            }
+            java.util.Map<String, String> anteriores = new java.util.HashMap<>();
+            for (DetalleConteo detalle : existente.getDetalles()) {
+                anteriores.put(claveDetalle(detalle), valorDetalle(detalle));
+            }
             incorporarDetalles(existente, registro);
             existente.setFechaRegistro(LocalDateTime.now());
+            existente.setUserId(actor.getId());
+            auditarDetalles(inventario, existente, existente.getDetalles(), actor, anteriores, "ACTUALIZAR");
+            registroRepository.saveAndFlush(existente);
+            events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), existente.getId(), "ACTUALIZAR"));
             return existente;
         }
 
+        registro.setUserId(actor.getId());
         registro.setFechaRegistro(LocalDateTime.now());
         registro.setInventario(inventario);
         registro.getDetalles().forEach(detalle -> detalle.setConteo(registro));
 
-        inventario.getRegistros().add(registro);
+        RegistroConteo guardado = registroRepository.saveAndFlush(registro);
+        auditarDetalles(inventario, guardado, guardado.getDetalles(), actor, java.util.Map.of(), "REGISTRAR");
+        events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), guardado.getId(), "REGISTRAR"));
 
-        return registro;
+        return guardado;
+    }
+
+    private UsuarioEntity usuarioActual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            throw new IllegalStateException("Debes iniciar sesión para registrar un conteo.");
+        }
+        return usuarioRepository.findByUsernameIgnoreCase(auth.getName())
+                .filter(UsuarioEntity::isActive)
+                .orElseThrow(() -> new IllegalStateException("La cuenta autenticada ya no está activa."));
+    }
+
+    private void auditarDetalles(Inventario inventario, RegistroConteo registro, List<DetalleConteo> detalles,
+                                 UsuarioEntity actor, java.util.Map<String, String> anteriores, String action) {
+        for (DetalleConteo detalle : detalles) {
+            String anterior = anteriores.get(claveDetalle(detalle));
+            auditoriaRepository.save(new ConteoAuditoriaEntity(inventario.getId(), registro.getId(),
+                    detalle.getSnapshotId(), actor.getId(), actor.getUsername(), action,
+                    anterior, valorDetalle(detalle)));
+        }
+    }
+
+    private String claveDetalle(DetalleConteo detalle) {
+        return detalle.getSnapshotId() + "|" + normalizarLote(detalle.getLote());
+    }
+
+    private String valorDetalle(DetalleConteo detalle) {
+        return "cantidad=" + detalle.getCantidadFisica() + "; lote=" + normalizarLote(detalle.getLote())
+                + "; vencimiento=" + detalle.getFechaVencimiento() + "; observaciones=" + detalle.getObservaciones();
     }
 
     private void incorporarDetalles(RegistroConteo existente, RegistroConteo nuevo) {
@@ -414,11 +483,32 @@ public class InventarioService {
             detalle.setLote(producto.getLote());
             detalle.setSnapshotId(producto.getId());
         }
+
+        long snapshotsDistintos = registro.getDetalles().stream()
+                .map(DetalleConteo::getSnapshotId).distinct().count();
+        if (snapshotsDistintos != registro.getDetalles().size()) {
+            throw new IllegalStateException("Una misma línea de stock no puede repetirse dentro del conteo.");
+        }
     }
 
-    public synchronized Inventario cerrarInventario(Long idInventario) {
+    private void validarSnapshotsNoContados(Inventario inventario, RegistroConteo nuevo, RegistroConteo actual) {
+        java.util.Set<Long> snapshotsYaContados = inventario.getRegistros().stream()
+                .filter(conteo -> actual == null || !Objects.equals(conteo.getId(), actual.getId()))
+                .flatMap(conteo -> conteo.getDetalles().stream())
+                .map(DetalleConteo::getSnapshotId)
+                .collect(java.util.stream.Collectors.toSet());
+        for (DetalleConteo detalle : nuevo.getDetalles()) {
+            if (snapshotsYaContados.contains(detalle.getSnapshotId())) {
+                throw new IllegalStateException("Esta línea del stock inicial ya tiene un conteo vigente en este inventario.");
+            }
+        }
+    }
 
-        Inventario inventario = obtenerInventario(idInventario);
+    public Inventario cerrarInventario(Long idInventario) {
+
+        Inventario inventario = inventarioRepository.findByIdForUpdate(idInventario)
+                .orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
+        hidratarDetalles(inventario);
 
         validarInventarioAbierto(inventario);
 
@@ -427,7 +517,7 @@ public class InventarioService {
         return inventario;
     }
 
-    public synchronized void eliminarConteo(Long idInventario, Long idRegistro) {
+    public void eliminarConteo(Long idInventario, Long idRegistro) {
         Inventario inventario = obtenerInventario(idInventario);
         validarInventarioAbierto(inventario);
 
@@ -450,7 +540,7 @@ public class InventarioService {
     /**
      * Calcula el porcentaje de ubicaciones que ya tienen un conteo.
      */
-    public synchronized double calcularAvance(Long idInventario) {
+    public double calcularAvance(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
 
@@ -488,7 +578,7 @@ public class InventarioService {
         return Math.min(100.0, (ubicacionesContadas * 100.0) / totalUbicaciones);
     }
 
-    public synchronized void eliminarInventario(Long idInventario) {
+    public void eliminarInventario(Long idInventario) {
 
         Inventario inventario = obtenerInventario(idInventario);
 

@@ -12,6 +12,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.security.core.Authentication;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -43,6 +44,13 @@ public class InventarioController {
         );
 
         return "inventarios";
+    }
+
+    @GetMapping("/contar")
+    public String inventariosDisponiblesParaConteo(Model model) {
+        model.addAttribute("inventarios", inventarioService.listarInventarios().stream()
+                .filter(i -> i.getEstado() == EstadoInventario.EN_EJECUCION).toList());
+        return "inventarios-contador";
     }
 
     @GetMapping("/nuevo")
@@ -134,14 +142,17 @@ public class InventarioController {
             @PathVariable Long id,
             @ModelAttribute RegistroConteo registro,
             @RequestParam(defaultValue = "false") boolean actualizarExistente,
-            RedirectAttributes redirect) {
+            RedirectAttributes redirect,
+            Authentication authentication) {
 
         try {
             inventarioService.registrarConteo(id, registro, actualizarExistente);
             redirect.addFlashAttribute("mensaje", actualizarExistente
                     ? "Conteo actualizado correctamente."
                     : "Conteo registrado correctamente.");
-            return "redirect:/inventarios/" + id;
+            boolean contador = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_CONTADOR"));
+            return contador ? "redirect:/inventarios/contar" : "redirect:/inventarios/" + id;
         } catch (UbicacionYaContadaException ex) {
             redirect.addFlashAttribute("registroPendiente", registro);
             redirect.addFlashAttribute("confirmarActualizacion", true);
@@ -158,6 +169,26 @@ public class InventarioController {
             redirect.addFlashAttribute("error", "No se pudo guardar el conteo porque los datos cambiaron. Recarga el inventario y vuelve a intentarlo.");
             return "redirect:/inventarios/" + id + "/conteo";
         }
+    }
+
+    @GetMapping("/{id}/conteos/sync")
+    @ResponseBody
+    public java.util.List<java.util.Map<String, Object>> sincronizarConteos(@PathVariable Long id) {
+        return inventarioService.obtenerInventario(id).getRegistros().stream().map(registro -> {
+            java.util.Map<String, Object> item = new java.util.LinkedHashMap<>();
+            item.put("id", registro.getId());
+            item.put("bodegaId", registro.getBodegaId());
+            item.put("rackId", registro.getRackId());
+            item.put("nivel", registro.getNivel());
+            item.put("fila", registro.getFila());
+            item.put("posicion", registro.getPosicion());
+            item.put("userId", registro.getUserId());
+            item.put("fechaRegistro", registro.getFechaRegistro());
+            item.put("detalles", registro.getDetalles().stream().map(detalle -> java.util.Map.of(
+                    "snapshotId", detalle.getSnapshotId(), "cantidad", detalle.getCantidadFisica(),
+                    "lote", detalle.getLote() == null ? "" : detalle.getLote())).toList());
+            return item;
+        }).toList();
     }
 
     @PostMapping("/{id}/cerrar")

@@ -19,6 +19,8 @@ public class RegistroConteo {
 
     @Column(name = "bodega_id", nullable = false)
     private Long bodegaId;
+    @Column(name = "user_id")
+    private Long userId;
     @Column(name = "rack_id")
     private Long rackId;
 
@@ -66,6 +68,8 @@ public class RegistroConteo {
     public void setBodegaId(Long bodegaId) {
         this.bodegaId = bodegaId;
     }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 
     public Long getRackId() {
         return rackId;
