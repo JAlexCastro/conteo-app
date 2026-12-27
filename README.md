@@ -32,7 +32,6 @@ El pool HikariCP se configura con diez conexiones por defecto. Los conteos lleva
 - Las pantallas y controladores existentes conservan su organización anterior; la migración a paquetes por funcionalidad sigue pendiente.
 - La sincronización en tiempo real informa y vuelve a cargar el estado persistido; el conteo sigue siendo una operación REST transaccional.
 - El avance compara registros históricos con la configuración actual de ubicaciones. El resultado puede cambiar al modificar bodegas después de iniciar un inventario; el porcentaje ahora se limita a 100, pero no se congela el denominador.
-- `conteoApp/` contiene un segundo proyecto Maven con solo la clase de arranque y una prueba básica. No es el árbol completo que se ejecuta desde la raíz y puede confundir la compilación desde el directorio equivocado.
 - Los controladores no comparten un manejo uniforme de errores: algunas operaciones muestran mensajes y otras dejan que las excepciones lleguen al manejo genérico de Spring.
 
 ## Usuario inicial
