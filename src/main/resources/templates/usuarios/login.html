@@ -15,6 +15,7 @@
         <h1>Bienvenido</h1>
         <p class="login-description">Ingresa con tu usuario y contraseña para continuar.</p>
         <div class="form-error" th:if="${param.error}">Usuario o contraseña incorrectos.</div>
+        <div class="form-error" th:if="${param.expired}">Tu sesión se cerró porque cambió tu cuenta. Vuelve a ingresar.</div>
         <div class="form-success" th:if="${param.logout}">Sesión cerrada.</div>
         <label class="login-label" for="username">Usuario</label>
         <input class="login-input" id="username" name="username" autocomplete="username" placeholder="Tu usuario" required autofocus>

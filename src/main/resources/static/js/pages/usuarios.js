@@ -10,6 +10,10 @@
     headers.set(csrfHeader, csrfToken);
     if (options.body) headers.set('Content-Type', 'application/json');
     const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
+    if (response.redirected && new URL(response.url).pathname === '/login') {
+      location.href = response.url;
+      throw new Error('Tu sesión se cerró. Vuelve a ingresar.');
+    }
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || `La operación falló (${response.status}).`);

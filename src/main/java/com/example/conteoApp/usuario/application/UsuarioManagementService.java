@@ -2,9 +2,11 @@ package com.example.conteoApp.usuario.application;
 import com.example.conteoApp.usuario.domain.RolUsuario;
 import com.example.conteoApp.usuario.domain.UsuarioEntity;
 import com.example.conteoApp.usuario.domain.UsuarioRepository;
+import com.example.conteoApp.usuario.domain.event.AccesoUsuarioModificadoEvent;
 import com.example.conteoApp.usuario.presentation.dto.UsuarioRequest;
 import com.example.conteoApp.usuario.presentation.dto.UsuarioResponse;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +18,13 @@ import java.util.Locale;
 public class UsuarioManagementService {
     private final UsuarioRepository users;
     private final PasswordEncoder passwords;
+    private final ApplicationEventPublisher events;
 
-    public UsuarioManagementService(UsuarioRepository users, PasswordEncoder passwords) {
+    public UsuarioManagementService(UsuarioRepository users, PasswordEncoder passwords,
+                                    ApplicationEventPublisher events) {
         this.users = users;
         this.passwords = passwords;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +53,9 @@ public class UsuarioManagementService {
                 && activos.stream().filter(u -> u.getRole() == RolUsuario.MASTER).count() <= 1) {
             throw new IllegalArgumentException("No se puede cambiar el rol del último usuario MASTER activo.");
         }
+        if (!user.getUsername().equals(username) || user.getRole() != input.getRole()) {
+            events.publishEvent(new AccesoUsuarioModificadoEvent(user.getUsername()));
+        }
         user.setUsername(username);
         user.setRole(input.getRole());
         return UsuarioResponse.from(user);
@@ -58,6 +66,7 @@ public class UsuarioManagementService {
         UsuarioEntity user = obtener(id);
         validarPassword(password);
         user.setPasswordHash(passwords.encode(password));
+        events.publishEvent(new AccesoUsuarioModificadoEvent(user.getUsername()));
     }
 
     @Transactional
@@ -70,6 +79,7 @@ public class UsuarioManagementService {
             throw new IllegalArgumentException("No se puede desactivar el último usuario MASTER activo.");
         }
         user.setActive(false);
+        events.publishEvent(new AccesoUsuarioModificadoEvent(user.getUsername()));
     }
 
     private UsuarioEntity obtener(Long id) {
