@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("conteoForm");
     const rows = document.getElementById("productosEncontrados");
+    const submitButton = form.querySelector('button[type="submit"]');
     const bodega = document.getElementById("bodegaId");
     const rack = document.getElementById("rackId");
     const nivel = document.getElementById("nivel");
@@ -47,13 +48,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const configuredRacks = [...data.querySelectorAll(".rack-data")];
             configuredRacks.forEach(item => add(rack, item.dataset.id, item.dataset.code || item.dataset.id));
             rackConfigurationMessage.hidden = configuredRacks.length > 0;
-        } else if (!data.querySelector(".warehouse-position-data")) {
+        } else {
+            // Sin racks el producto está a piso: no se pide ubicación.
             posicionGroup.hidden = true;
             locationMessage.hidden = false;
-        } else {
-            nivelGroup.hidden = false;
-            const rowsInWarehouse = [...new Set([...data.querySelectorAll(".warehouse-position-data")].map(item => item.dataset.row))];
-            rowsInWarehouse.forEach(value => add(nivel, value, value));
         }
     }
 
@@ -73,20 +71,11 @@ document.addEventListener("DOMContentLoaded", () => {
         reset(posicion, "Seleccionar posición");
         fila.value = nivel.value;
         if (!nivel.value) return;
-        const data = warehouseData();
-        if (data?.dataset.racks === "true") {
-            const positions = [...new Set([...(rackData()?.querySelectorAll(".rack-position-data") || [])]
-                .filter(item => item.dataset.row === nivel.value)
-                .map(item => item.dataset.position)
-                .filter(Boolean))];
-            positions.forEach(value => add(posicion, value, value));
-        } else {
-            const positions = [...new Set([...(data?.querySelectorAll(".warehouse-position-data") || [])]
-                .filter(item => item.dataset.row === nivel.value)
-                .map(item => item.dataset.position)
-                .filter(Boolean))];
-            positions.forEach(value => add(posicion, value, value));
-        }
+        const positions = [...new Set([...(rackData()?.querySelectorAll(".rack-position-data") || [])]
+            .filter(item => item.dataset.row === nivel.value)
+            .map(item => item.dataset.position)
+            .filter(Boolean))];
+        positions.forEach(value => add(posicion, value, value));
     }
 
     function reindex() {
@@ -117,7 +106,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 option.addEventListener("click", () => {
                     input.value = option.textContent;
                     id.value = product.id;
-                    row.querySelector('[name$=".lote"]').value = product.lot;
+                    // Sugiere el lote del stock, sin pisar uno que ya se haya escrito.
+                    const lote = row.querySelector('[name$=".lote"]');
+                    if (!lote.value.trim() || lote.value === row.dataset.loteSugerido) {
+                        lote.value = product.lot;
+                        row.dataset.loteSugerido = product.lot;
+                    }
                     suggestions.hidden = true;
                 });
                 suggestions.append(option);
@@ -136,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.agregarProductoConteo = () => {
         const row = rows.querySelector(".producto-conteo-row").cloneNode(true);
         row.querySelectorAll("input").forEach(input => { input.value = ""; });
+        delete row.dataset.loteSugerido;
         row.querySelector(".producto-sugerencias").replaceChildren();
         row.querySelector(".producto-sugerencias").hidden = true;
         rows.append(row);
@@ -150,18 +145,24 @@ document.addEventListener("DOMContentLoaded", () => {
         reindex();
     };
 
-    bodega.addEventListener("change", updateWarehouse);
-    rack.addEventListener("change", updateRack);
-    nivel.addEventListener("change", updateLevel);
     document.querySelectorAll(".producto-conteo-row").forEach(configureSearch);
-    document.querySelector(".add-product-button").addEventListener("click", window.agregarProductoConteo);
     form.addEventListener("submit", event => {
         reindex();
         if ([...rows.querySelectorAll(".stock-item-id")].some(input => !input.value)) {
             event.preventDefault();
             alert("Selecciona un producto de la lista de sugerencias en cada fila.");
+            return;
         }
+        // Evita que un doble toque envíe el conteo dos veces.
+        submitButton.disabled = true;
     });
+    window.addEventListener("pageshow", () => { submitButton.disabled = false; });
+
+    // Al corregir, la ubicación ya está definida y no se muestra el selector.
+    if (!bodega) return;
+    bodega.addEventListener("change", updateWarehouse);
+    rack.addEventListener("change", updateRack);
+    nivel.addEventListener("change", updateLevel);
     updateWarehouse();
 
     if (form.dataset.pendingBodega) {
@@ -183,15 +184,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         fila.value = form.dataset.pendingRow || form.dataset.pendingLevel || "";
-    }
-
-    if (form.dataset.confirmUpdate === "true") {
-        const confirmar = window.confirm(
-            "La posición ya está contabilizada. ¿Deseas actualizar el conteo existente con los datos ingresados?"
-        );
-        if (confirmar) {
-            document.getElementById("actualizarExistente").value = "true";
-            form.requestSubmit();
-        }
     }
 });

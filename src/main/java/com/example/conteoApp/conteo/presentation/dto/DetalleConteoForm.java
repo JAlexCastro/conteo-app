@@ -23,6 +23,15 @@ public class DetalleConteoForm {
         detalle.setStockItemId(stockItemId);
         return detalle;
     }
+    static DetalleConteoForm from(DetalleConteo detalle) {
+        DetalleConteoForm form = new DetalleConteoForm();
+        form.stockItemId = detalle.getStockItemId();
+        form.lote = detalle.getLote();
+        form.cantidadFisica = detalle.getCantidadFisica();
+        form.fechaVencimiento = detalle.getFechaVencimiento();
+        form.observaciones = detalle.getObservaciones();
+        return form;
+    }
     public void mostrarProducto(String codigo, String nombre) {
         this.codigoProducto = codigo;
         this.nombreProducto = nombre;

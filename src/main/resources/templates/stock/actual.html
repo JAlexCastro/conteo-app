@@ -80,7 +80,7 @@
 
                         <form th:action="@{/stock/actual/eliminar-todos}"
                               method="post"
-                              onsubmit="return confirm('¿Eliminar todo el stock actual?')">
+                              onsubmit="return confirm('¿Eliminar todo el stock actual? También se eliminarán esos productos del catálogo. Los inventarios ya creados no cambian.')">
 
                             <button type="submit"
                                     class="btn btn-danger"
@@ -177,7 +177,7 @@
                             <td>
                                 <form th:action="@{/stock/actual/eliminar/{id}(id=${item.id})}"
                                       method="post"
-                                      onsubmit="return confirm('¿Eliminar este registro?')">
+                                      onsubmit="return confirm('¿Eliminar esta línea de stock? Si es la única de este producto, también se eliminará del catálogo. Los inventarios ya creados no cambian.')">
 
                                     <button type="submit"
                                             class="btn-icon btn-delete">

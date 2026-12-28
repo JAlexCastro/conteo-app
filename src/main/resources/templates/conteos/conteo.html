@@ -29,7 +29,7 @@
 
             <div class="page-heading">
                 <div>
-                    <h1>Conteo físico</h1>
+                    <h1 th:text="${correccionId == null ? 'Conteo físico' : 'Corregir conteo'}">Conteo físico</h1>
 
                     <p>
                         Inventario:
@@ -45,28 +45,44 @@
                 </a>
             </div>
 
-            <div th:if="${error}" class="alert error conteo-feedback" role="alert" th:text="${error}"></div>
+            <div th:if="${error}" class="alert error conteo-feedback" role="alert">
+                <span th:text="${error}"></span>
+                <a th:if="${registroExistenteId != null and administrador}"
+                   th:href="@{/inventarios/{id}/conteos/{registro}/corregir(id=${inventario.id},registro=${registroExistenteId})}">Corregir ese conteo</a>
+            </div>
             <div th:if="${mensaje}" class="alert success conteo-feedback" role="status" th:text="${mensaje}"></div>
             <div id="conteoSyncStatus" class="alert info conteo-feedback" role="status" hidden
                  th:attr="data-inventario-id=${inventario.id}"></div>
 
             <form method="post"
-                  th:action="@{/inventarios/{id}/conteos(id=${inventario.id})}"
+                  th:action="${correccionId == null} ? @{/inventarios/{id}/conteos(id=${inventario.id})} : @{/inventarios/{id}/conteos/{registro}/corregir(id=${inventario.id},registro=${correccionId})}"
                   id="conteoForm"
-                  th:attr="data-confirm-update=${confirmarActualizacion},
-                           data-pending-bodega=${registro.bodegaId},
+                  th:attr="data-pending-bodega=${registro.bodegaId},
                            data-pending-rack=${registro.rackId},
                            data-pending-level=${registro.nivel},
                            data-pending-position=${registro.posicion},
                            data-pending-row=${registro.fila}">
 
-                <input type="hidden" id="actualizarExistente" name="actualizarExistente" value="false">
+                <input type="hidden" name="envioId" th:value="${registro.envioId}">
+                <input type="hidden" name="version" th:value="${registro.version}">
 
                 <!-- =========================================
                      1. UBICACIÓN DEL CONTEO
                 ========================================== -->
 
-                <section class="section-card">
+                <section class="section-card" th:if="${correccionId != null}">
+                    <div class="section-heading">
+                        <div>
+                            <h2 th:text="${correccionUbicacion}">Ubicación</h2>
+                            <p class="muted">
+                                Lo que guardes reemplaza todo lo registrado en este conteo. Para quitar un producto, elimina su fila.
+                            </p>
+                        </div>
+                    </div>
+                    <input type="hidden" name="bodegaId" th:value="${registro.bodegaId}">
+                </section>
+
+                <section class="section-card" th:if="${correccionId == null}">
 
                     <div class="section-heading">
                         <div>
@@ -146,8 +162,8 @@
                          id="locationMessage"
                          hidden>
 
-                        Esta bodega no tiene ubicaciones configuradas.
-                        El conteo se registrará directamente en la bodega.
+                        Esta bodega guarda los productos a piso: no necesitas indicar una ubicación
+                        y puedes registrar todos los conteos que hagan falta.
 
                     </div>
                     <div class="location-message location-warning" id="rackConfigurationMessage" hidden>
@@ -180,24 +196,9 @@
 
                             </div>
 
-                            <!-- UBICACIONES DE BODEGAS SIN RACKS -->
-                            <span th:each="ubicacion : ${bodega.ubicaciones}"
-                                  class="warehouse-position-data"
-                                  th:attr="data-row=${ubicacion.fila},
-                                           data-position=${ubicacion.posicion}">
-                            </span>
 
                         </div>
 
-                    </div>
-
-                    <div hidden id="stockData">
-                        <span th:each="producto : ${productos}"
-                              class="stock-product"
-                              th:attr="data-id=${producto.stockItemId},
-                                       data-code=${producto.codigo},
-                                       data-name=${producto.nombre},
-                                       data-lote=${producto.lote}"></span>
                     </div>
 
                 </section>
@@ -207,13 +208,21 @@
                      2. PRODUCTOS ENCONTRADOS
                 ========================================== -->
 
-                <!-- 2. PRODUCTOS ENCONTRADOS -->
+                <div hidden id="stockData">
+                    <span th:each="producto : ${productos}"
+                          class="stock-product"
+                          th:attr="data-id=${producto.stockItemId},
+                                   data-code=${producto.codigo},
+                                   data-name=${producto.nombre},
+                                   data-lote=${producto.lote}"></span>
+                </div>
+
                 <section class="section-card products-card">
 
                     <div class="section-heading">
                         <div>
-                            <h3>2. Productos encontrados</h3>
-                            <p>Agrega productos, lotes, cantidades físicas, fechas de vencimiento y observaciones.</p>
+                            <h3 th:text="${correccionId == null ? '2. Productos encontrados' : 'Productos encontrados'}">2. Productos encontrados</h3>
+                            <p>Si un producto tiene varios lotes, agrega una fila por cada lote.</p>
                         </div>
                     </div>
 
@@ -316,7 +325,7 @@
 
                     <button type="submit" class="btn-primary">
 
-                        Guardar conteo
+                        <span th:text="${correccionId == null ? 'Guardar conteo' : 'Guardar corrección'}">Guardar conteo</span>
 
                     </button>
 

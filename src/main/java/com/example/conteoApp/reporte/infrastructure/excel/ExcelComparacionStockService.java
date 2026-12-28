@@ -71,6 +71,7 @@ public class ExcelComparacionStockService {
             for (ConteoProducto conteo : filtro.conteos(item)) {
                 Row row = sheet.createRow(rowNumber++);
                 producto(row, item);
+                row.createCell(3).setCellValue(conteo.lote() == null ? "Sin lote" : conteo.lote());
                 row.createCell(4).setCellValue(conteo.cantidad().doubleValue());
                 row.createCell(5).setCellValue(conteo.usuario());
                 row.createCell(6).setCellValue(conteo.bodega());
@@ -106,6 +107,7 @@ public class ExcelComparacionStockService {
     private void terminarHoja(Sheet sheet, int rowNumber, int columnas) {
         sheet.createFreezePane(0, 3);
         sheet.setAutoFilter(new CellRangeAddress(2, Math.max(2, rowNumber - 1), 0, columnas - 1));
-        for (int i = 0; i < columnas; i++) sheet.autoSizeColumn(i);
+        // Ancho fijo: calcularlo exige fuentes que un servidor puede no tener.
+        for (int i = 0; i < columnas; i++) sheet.setColumnWidth(i, (i == 1 ? 48 : 20) * 256);
     }
 }

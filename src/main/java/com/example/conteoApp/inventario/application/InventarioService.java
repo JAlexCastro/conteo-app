@@ -117,12 +117,8 @@ public class InventarioService {
 
         for (Bodega bodega : bodegaService.listarBodegas()) {
 
+            // Las bodegas sin racks guardan a piso: no tienen un total de ubicaciones por contar.
             if (!bodega.isUtilizaRacks()) {
-
-                if (bodega.getUbicaciones() != null) {
-                    totalUbicaciones += bodega.getUbicaciones().size();
-                }
-
                 continue;
             }
 
@@ -142,7 +138,8 @@ public class InventarioService {
             return 0;
         }
 
-        int ubicacionesContadas = inventario.getRegistros().size();
+        long ubicacionesContadas = inventario.getRegistros().stream()
+                .filter(registro -> registro.getRackId() != null).count();
 
         return Math.min(100.0, (ubicacionesContadas * 100.0) / totalUbicaciones);
     }

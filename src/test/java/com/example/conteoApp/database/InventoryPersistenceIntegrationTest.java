@@ -2,6 +2,7 @@ package com.example.conteoApp.database;
 import com.example.conteoApp.bodega.domain.Bodega;
 import com.example.conteoApp.bodega.domain.NivelRack;
 import com.example.conteoApp.bodega.domain.Rack;
+import com.example.conteoApp.bodega.domain.Ubicacion;
 import com.example.conteoApp.conteo.domain.DetalleConteo;
 import com.example.conteoApp.conteo.domain.RegistroConteo;
 import com.example.conteoApp.inventario.domain.EstadoInventario;
@@ -126,7 +127,7 @@ class InventoryPersistenceIntegrationTest {
         registro.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, new BigDecimal("4"), null, null))));
         registro.getDetalles().get(0).setStockItemId(stock.getId());
-        RegistroConteo guardado = conteoService.registrarConteo(inventario.getId(), registro, false);
+        RegistroConteo guardado = conteoService.registrarConteo(inventario.getId(), registro);
         assertNotEquals(9999L, guardado.getId());
         assertEquals(actor.getId(), guardado.getUserId());
 
@@ -136,7 +137,7 @@ class InventoryPersistenceIntegrationTest {
                 new BigDecimal("3"), null, null);
         detalleActualizado.setStockItemId(stock.getId());
         actualizacion.setDetalles(new ArrayList<>(List.of(detalleActualizado)));
-        conteoService.registrarConteo(inventario.getId(), actualizacion, true);
+        conteoService.corregirConteo(inventario.getId(), guardado.getId(), guardado.getVersion(), actualizacion);
 
         Inventario recuperado = inventarioService.obtenerInventario(inventario.getId());
         assertEquals(1, inventarioService.listarInventarios().size());
@@ -166,7 +167,7 @@ class InventoryPersistenceIntegrationTest {
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(lineasConcurrentes.get(index).getId());
-                    return conteoService.registrarConteo(inventario.getId(), conteo, false).getId();
+                    return conteoService.registrarConteo(inventario.getId(), conteo).getId();
                 } finally {
                     SecurityContextHolder.clearContext();
                 }
@@ -178,7 +179,8 @@ class InventoryPersistenceIntegrationTest {
         }
         assertEquals(11, inventarioService.obtenerInventario(inventario.getId()).getRegistros().size());
         // Dos contadores compiten por la misma ubicación: solo uno puede registrarla.
-        Bodega mismaUbicacion = bodegaService.guardarBodega(new Bodega(null, "Misma ubicación", "", false));
+        Rack rackCompartido = recargada.getRacks().get(0);
+        Ubicacion posicionCompartida = rackCompartido.getUbicaciones().get(0);
         var carrera = Executors.newFixedThreadPool(2);
         var inicioCarrera = new CountDownLatch(1);
         try {
@@ -189,11 +191,11 @@ class InventoryPersistenceIntegrationTest {
                 try {
                     inicioCarrera.await(10, TimeUnit.SECONDS);
                     RegistroConteo conteo = new RegistroConteo();
-                    conteo.setBodegaId(mismaUbicacion.getId());
+                    ubicar(conteo, conRacks.getId(), rackCompartido, posicionCompartida);
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(stockParaCarrera.getId());
-                    conteoService.registrarConteo(inventario.getId(), conteo, false);
+                    conteoService.registrarConteo(inventario.getId(), conteo);
                     return true;
                 } catch (UbicacionYaContadaException | DataIntegrityViolationException conflict) {
                     return false;
@@ -212,12 +214,12 @@ class InventoryPersistenceIntegrationTest {
         }
         assertEquals(12, inventarioService.obtenerInventario(inventario.getId()).getRegistros().size());
         RegistroConteo duplicado = new RegistroConteo();
-        duplicado.setBodegaId(savedBodega.getId());
+        ubicar(duplicado, conRacks.getId(), rackCompartido, posicionCompartida);
         duplicado.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                 null, null, null, null, BigDecimal.ONE, null, null))));
         duplicado.getDetalles().get(0).setStockItemId(stock.getId());
         assertThrows(UbicacionYaContadaException.class,
-                () -> conteoService.registrarConteo(inventario.getId(), duplicado, false));
+                () -> conteoService.registrarConteo(inventario.getId(), duplicado));
         RegistroConteo mismaLineaEnOtraUbicacion = new RegistroConteo();
         mismaLineaEnOtraUbicacion.setBodegaId(
                 bodegaService.guardarBodega(new Bodega(null, "Otra ubicación", "", false)).getId());
@@ -225,7 +227,7 @@ class InventoryPersistenceIntegrationTest {
                 null, null, null, null, BigDecimal.ONE, null, null))));
         mismaLineaEnOtraUbicacion.getDetalles().get(0).setStockItemId(stock.getId());
         // El mismo producto sí puede contarse en otra ubicación.
-        assertNotNull(conteoService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion, false).getId());
+        assertNotNull(conteoService.registrarConteo(inventario.getId(), mismaLineaEnOtraUbicacion).getId());
         assertEquals(13, inventarioService.obtenerInventario(inventario.getId()).getRegistros().size());
         Bodega bodegaEnCierre = bodegaService.guardarBodega(new Bodega(null, "Cierre concurrente", "", false));
         var poolCierre = Executors.newFixedThreadPool(2);
@@ -241,7 +243,7 @@ class InventoryPersistenceIntegrationTest {
                     conteo.setDetalles(new ArrayList<>(List.of(new DetalleConteo(
                             null, null, null, null, BigDecimal.ONE, null, null))));
                     conteo.getDetalles().get(0).setStockItemId(stockParaCerrar.getId());
-                    conteoService.registrarConteo(inventario.getId(), conteo, false);
+                    conteoService.registrarConteo(inventario.getId(), conteo);
                     return true;
                 } catch (IllegalStateException closed) {
                     return false;
@@ -264,12 +266,20 @@ class InventoryPersistenceIntegrationTest {
                 null, null, null, null, BigDecimal.ONE, null, null))));
         posteriorAlCierre.getDetalles().get(0).setStockItemId(stock.getId());
         assertThrows(IllegalStateException.class,
-                () -> conteoService.registrarConteo(inventario.getId(), posteriorAlCierre, false));
+                () -> conteoService.registrarConteo(inventario.getId(), posteriorAlCierre));
         SecurityContextHolder.clearContext();
 
         stockService.eliminarTodos();
-        // Eliminar el stock no elimina el catálogo de productos.
-        assertEquals(1, productoRepository.count());
+        // Eliminar el stock también elimina sus productos, sin tocar los inventarios creados.
+        assertEquals(0, productoRepository.count());
         assertEquals(13, inventarioService.obtenerInventario(inventario.getId()).getStockInicial().size());
+    }
+
+    private static void ubicar(RegistroConteo conteo, Long bodegaId, Rack rack, Ubicacion ubicacion) {
+        conteo.setBodegaId(bodegaId);
+        conteo.setRackId(rack.getId());
+        conteo.setNivel(ubicacion.getFila());
+        conteo.setFila(ubicacion.getFila());
+        conteo.setPosicion(ubicacion.getPosicion());
     }
 }

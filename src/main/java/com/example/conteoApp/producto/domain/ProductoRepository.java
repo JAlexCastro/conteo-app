@@ -9,5 +9,7 @@ public interface ProductoRepository {
     boolean existeConCodigo(String codigo);
     boolean existeOtroConCodigo(String codigo, Long id);
     Producto crear(String codigo, String nombre, Formato formato);
+    boolean tieneStock(Long id);
+    void eliminar(Long id);
     Producto guardar(Producto producto);
 }

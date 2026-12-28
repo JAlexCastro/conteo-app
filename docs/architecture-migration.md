@@ -22,11 +22,11 @@ Las vistas se agrupan en `templates/{productos,stock,inventarios,conteos,bodegas
 
 - PostgreSQL 17, Spring Data JPA/Hibernate, HikariCP, Bean Validation, transacciones y Flyway.
 - Configuración de conexión por `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`; el perfil local usa puerto 5433. Las credenciales reales no se guardan en código.
-- `ddl-auto=validate`; las tablas se crean mediante migraciones versionadas V1–V8.
+- `ddl-auto=validate`; las tablas se crean mediante migraciones versionadas V1–V9.
 - `stock_item` tiene ID propio y referencia el catálogo `producto`. Importar/reemplazar/eliminar stock opera sobre sus líneas; Productos edita el catálogo existente sin importar o exportar stock.
 - Cada inventario conserva sus snapshots, incluso después de cambios en stock.
 - Los usuarios se almacenan con contraseña BCrypt, roles MASTER/FISCALIZADOR/CONTADOR, desactivación lógica y usuario autenticado asociado a la auditoría del conteo.
-- `@Version`, bloqueos pesimistas en operaciones exclusivas y restricciones únicas protegen modificaciones. La restricción por ubicación mantiene un solo conteo en cada una; un segundo escritor recibe conflicto y no sobrescribe el primero. Desde V8 un producto puede contarse en varias ubicaciones y sus cantidades se suman.
+- `@Version`, bloqueos pesimistas en operaciones exclusivas y restricciones únicas protegen modificaciones. La restricción por ubicación mantiene un solo conteo en cada posición de rack (V9 excluye las bodegas a piso); un segundo escritor recibe conflicto y no sobrescribe el primero. Desde V8 un producto puede contarse en varias ubicaciones y sus cantidades se suman.
 - STOMP/WebSocket publica el evento de conteo después del commit. REST y PostgreSQL siguen siendo la fuente de verdad.
 - Factory y eventos de inventario dejan explícitas la creación del snapshot y los puntos de extensión de ciclo de vida.
 

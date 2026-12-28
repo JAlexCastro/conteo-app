@@ -12,6 +12,9 @@ public interface ProductoJpaRepository extends JpaRepository<ProductoEntity, Lon
     boolean existsByCodigoIgnoreCase(String codigo);
     boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 
+    @Query("select count(s) > 0 from StockRecordEntity s where s.producto.id = :id")
+    boolean tieneStock(@Param("id") Long id);
+
     @Query("select p from ProductoEntity p where p.activo = true and " +
             "(:consulta = '' or lower(p.codigo) like lower(concat('%', :consulta, '%')) " +
             "or lower(p.nombre) like lower(concat('%', :consulta, '%'))) order by p.nombre, p.codigo")

@@ -45,6 +45,9 @@ public class RegistroConteo {
     @OneToMany(mappedBy = "conteo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<DetalleConteo> detalles = new ArrayList<>();
 
+    /** Identificador del envío del formulario; evita guardar dos veces el mismo conteo. */
+    @Column(name = "envio_id", length = 36, updatable = false)
+    private String envioId;
     @Version
     private long version;
 
@@ -55,6 +58,9 @@ public class RegistroConteo {
     public Long getId() {
         return id;
     }
+    public long getVersion() { return version; }
+    public String getEnvioId() { return envioId; }
+    public void setEnvioId(String envioId) { this.envioId = envioId; }
     public Inventario getInventario() { return inventario; }
     public void setInventario(Inventario inventario) { this.inventario = inventario; }
 

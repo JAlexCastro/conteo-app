@@ -26,7 +26,7 @@ class InventarioControllerFailureTest {
     @Test
     void unaFallaDeBaseDeDatosVuelveAlFormularioConConflictoLegible() {
         ConteoService conteos = mock(ConteoService.class);
-        when(conteos.registrarConteo(eq(7L), any(RegistroConteo.class), eq(false)))
+        when(conteos.registrarConteo(eq(7L), any(RegistroConteo.class)))
                 .thenThrow(new DataIntegrityViolationException("unique constraint"));
         InventarioController controller = new InventarioController(
                 mock(InventarioService.class), conteos, mock(BodegaService.class), mock(ResumenBodegaService.class));
@@ -39,7 +39,7 @@ class InventarioControllerFailureTest {
         DetalleConteoForm detail = new DetalleConteoForm();
         detail.setStockItemId(1L); detail.setCantidadFisica(java.math.BigDecimal.ONE);
         form.setDetalles(List.of(detail));
-        String destination = controller.registrarConteo(7L, form, new org.springframework.validation.BeanPropertyBindingResult(form, "registro"), false, redirect, authentication);
+        String destination = controller.registrarConteo(7L, form, new org.springframework.validation.BeanPropertyBindingResult(form, "registro"), redirect, authentication);
 
         assertEquals("redirect:/inventarios/7/conteo", destination);
         assertTrue(redirect.getFlashAttributes().get("error").toString().contains("Recarga el inventario"));

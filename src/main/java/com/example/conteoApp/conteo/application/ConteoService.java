@@ -25,9 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -54,77 +55,21 @@ public class ConteoService {
         this.events = events;
     }
     /**
-     * Registra un conteo físico dentro de un inventario.
+     * Registra un conteo físico nuevo. Una posición de rack admite un solo conteo;
+     * una bodega sin racks admite varios, porque el producto se guarda a piso.
      */
-    public RegistroConteo registrarConteo(
-            Long idInventario,
-            RegistroConteo registro,
-            boolean actualizarExistente) {
-
-        Inventario inventario = inventarioService.obtenerParaConteo(idInventario)
-                .orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
+    public RegistroConteo registrarConteo(Long idInventario, RegistroConteo registro) {
+        Inventario inventario = inventarioParaConteo(idInventario);
         UsuarioEntity actor = usuarioActual();
 
-        validarInventarioAbierto(inventario);
         validarRegistro(registro);
-        // El formulario no es propietario del ID JPA; siempre se crea/actualiza
-        // usando la entidad administrada por el repositorio y nunca un ID enviado.
+        // El formulario nunca define el ID: siempre se crea un registro nuevo.
         registro.setId(null);
         normalizarCamposUbicacion(registro);
         validarUbicacion(registro);
         validarDetalles(inventario, registro);
-
-        RegistroConteo existente = inventario.getRegistros()
-                .stream()
-                .filter(r ->
-                        Objects.equals(
-                                r.getBodegaId(),
-                                registro.getBodegaId()
-                        )
-                                && Objects.equals(
-                                r.getRackId(),
-                                registro.getRackId()
-                        )
-                                && Objects.equals(
-                                r.getNivel(),
-                                registro.getNivel()
-                        )
-                                && Objects.equals(
-                                r.getFila(),
-                                registro.getFila()
-                        )
-                                && Objects.equals(
-                                r.getPosicion(),
-                                registro.getPosicion()
-                        )
-                )
-                .findFirst()
-                .orElse(null);
-
-        if (existente != null) {
-            if (!actualizarExistente) {
-                throw new UbicacionYaContadaException();
-            }
-            if (actor.getRole() == RolUsuario.CONTADOR) {
-                throw new IllegalStateException("Esta ubicación ya fue contada. Solo MASTER o FISCALIZADOR pueden corregir el registro.");
-            }
-            java.util.Map<String, String> anteriores = new java.util.HashMap<>();
-            for (DetalleConteo detalle : existente.getDetalles()) {
-                anteriores.put(claveDetalle(detalle), valorDetalle(detalle));
-            }
-            List<DetalleConteo> reemplazados = incorporarDetalles(existente, registro);
-            for (DetalleConteo detalle : reemplazados) {
-                auditoriaRepository.guardar(new ConteoAuditoria(inventario.getId(), existente.getId(),
-                        detalle.getSnapshotId(), actor.getId(), actor.getUsername(), "ELIMINAR",
-                        valorDetalle(detalle), null));
-            }
-            existente.setFechaRegistro(LocalDateTime.now());
-            // El conteo conserva a su autor; quien corrige queda en la auditoría.
-            auditarDetalles(inventario, existente, existente.getDetalles(), actor, anteriores, "ACTUALIZAR");
-            registroRepository.saveAndFlush(existente);
-            events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), existente.getId(), "ACTUALIZAR"));
-            return existente;
-        }
+        validarEnvioNuevo(inventario, registro);
+        if (registro.getRackId() != null) validarPosicionLibre(inventario, registro);
 
         registro.setUserId(actor.getId());
         registro.setFechaRegistro(LocalDateTime.now());
@@ -132,10 +77,94 @@ public class ConteoService {
         registro.getDetalles().forEach(detalle -> detalle.setConteo(registro));
 
         RegistroConteo guardado = registroRepository.saveAndFlush(registro);
-        auditarDetalles(inventario, guardado, guardado.getDetalles(), actor, java.util.Map.of(), "REGISTRAR");
+        for (DetalleConteo detalle : guardado.getDetalles()) {
+            auditar(inventario, guardado, detalle, actor, "REGISTRAR", null, valorDetalle(detalle));
+        }
         events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), guardado.getId(), "REGISTRAR"));
-
         return guardado;
+    }
+
+    /**
+     * Reemplaza el contenido de un conteo existente. La ubicación y el autor no cambian;
+     * quien corrige queda en la auditoría.
+     */
+    public RegistroConteo corregirConteo(Long idInventario, Long idRegistro, Long version, RegistroConteo correccion) {
+        Inventario inventario = inventarioParaConteo(idInventario);
+        UsuarioEntity actor = usuarioActual();
+        if (actor.getRole() == RolUsuario.CONTADOR) {
+            throw new IllegalStateException("Solo MASTER o FISCALIZADOR pueden corregir un conteo.");
+        }
+        RegistroConteo existente = inventario.getRegistros().stream()
+                .filter(registro -> Objects.equals(registro.getId(), idRegistro))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("El conteo ya no existe en este inventario."));
+        if (version != null && version != existente.getVersion()) {
+            throw new IllegalStateException("Otra persona modificó este conteo mientras lo corregías. Ábrelo de nuevo para ver los datos actuales.");
+        }
+        correccion.setBodegaId(existente.getBodegaId());
+        validarRegistro(correccion);
+        validarDetalles(inventario, correccion);
+
+        Set<String> vigentes = new HashSet<>();
+        for (DetalleConteo nuevo : correccion.getDetalles()) {
+            vigentes.add(claveProducto(nuevo));
+            DetalleConteo actual = existente.getDetalles().stream()
+                    .filter(detalle -> claveProducto(detalle).equals(claveProducto(nuevo)))
+                    .findFirst()
+                    .orElse(null);
+            if (actual == null) {
+                nuevo.setConteo(existente);
+                existente.getDetalles().add(nuevo);
+                auditar(inventario, existente, nuevo, actor, "ACTUALIZAR", null, valorDetalle(nuevo));
+                continue;
+            }
+            String anterior = valorDetalle(actual);
+            actual.setCantidadFisica(nuevo.getCantidadFisica());
+            actual.setFechaVencimiento(nuevo.getFechaVencimiento());
+            actual.setObservaciones(nuevo.getObservaciones());
+            if (!anterior.equals(valorDetalle(actual))) {
+                auditar(inventario, existente, actual, actor, "ACTUALIZAR", anterior, valorDetalle(actual));
+            }
+        }
+        // Lo que ya no está en la corrección se quita, por ejemplo un lote mal escrito.
+        List<DetalleConteo> quitados = existente.getDetalles().stream()
+                .filter(detalle -> !vigentes.contains(claveProducto(detalle)))
+                .toList();
+        for (DetalleConteo detalle : quitados) {
+            auditar(inventario, existente, detalle, actor, "ELIMINAR", valorDetalle(detalle), null);
+        }
+        existente.getDetalles().removeAll(quitados);
+        existente.setFechaRegistro(LocalDateTime.now());
+
+        registroRepository.saveAndFlush(existente);
+        events.publishEvent(new ConteoGuardadoEvent(inventario.getId(), existente.getId(), "ACTUALIZAR"));
+        return existente;
+    }
+
+    private Inventario inventarioParaConteo(Long idInventario) {
+        Inventario inventario = inventarioService.obtenerParaConteo(idInventario)
+                .orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado."));
+        validarInventarioAbierto(inventario);
+        return inventario;
+    }
+
+    private void validarEnvioNuevo(Inventario inventario, RegistroConteo registro) {
+        registro.setEnvioId(textoONulo(registro.getEnvioId()));
+        if (registro.getEnvioId() != null && inventario.getRegistros().stream()
+                .anyMatch(existente -> registro.getEnvioId().equals(existente.getEnvioId()))) {
+            throw new IllegalStateException("Este conteo ya se había guardado. Para registrar más productos, abre un conteo nuevo.");
+        }
+    }
+
+    private void validarPosicionLibre(Inventario inventario, RegistroConteo registro) {
+        inventario.getRegistros().stream()
+                .filter(existente -> Objects.equals(existente.getBodegaId(), registro.getBodegaId())
+                        && Objects.equals(existente.getRackId(), registro.getRackId())
+                        && Objects.equals(existente.getNivel(), registro.getNivel())
+                        && Objects.equals(existente.getFila(), registro.getFila())
+                        && Objects.equals(existente.getPosicion(), registro.getPosicion()))
+                .findFirst()
+                .ifPresent(existente -> { throw new UbicacionYaContadaException(existente.getId()); });
     }
 
     private UsuarioEntity usuarioActual() {
@@ -148,18 +177,10 @@ public class ConteoService {
                 .orElseThrow(() -> new IllegalStateException("La cuenta autenticada ya no está activa."));
     }
 
-    private void auditarDetalles(Inventario inventario, RegistroConteo registro, List<DetalleConteo> detalles,
-                                 UsuarioEntity actor, java.util.Map<String, String> anteriores, String action) {
-        for (DetalleConteo detalle : detalles) {
-            String anterior = anteriores.get(claveDetalle(detalle));
-            auditoriaRepository.guardar(new ConteoAuditoria(inventario.getId(), registro.getId(),
-                    detalle.getSnapshotId(), actor.getId(), actor.getUsername(), action,
-                    anterior, valorDetalle(detalle)));
-        }
-    }
-
-    private String claveDetalle(DetalleConteo detalle) {
-        return detalle.getSnapshotId() + "|" + normalizarLote(detalle.getLote());
+    private void auditar(Inventario inventario, RegistroConteo registro, DetalleConteo detalle, UsuarioEntity actor,
+                         String accion, String anterior, String nuevo) {
+        auditoriaRepository.guardar(new ConteoAuditoria(inventario.getId(), registro.getId(),
+                detalle.getSnapshotId(), actor.getId(), actor.getUsername(), accion, anterior, nuevo));
     }
 
     private String valorDetalle(DetalleConteo detalle) {
@@ -167,43 +188,7 @@ public class ConteoService {
                 + "; vencimiento=" + detalle.getFechaVencimiento() + "; observaciones=" + detalle.getObservaciones();
     }
 
-    /**
-     * Actualiza la cantidad de cada producto en esta ubicación.
-     * Devuelve los detalles repetidos del mismo producto que se quitaron para no sumarlos dos veces.
-     */
-    private List<DetalleConteo> incorporarDetalles(RegistroConteo existente, RegistroConteo nuevo) {
-        if (existente.getDetalles() == null) {
-            existente.setDetalles(new ArrayList<>());
-        }
-        List<DetalleConteo> reemplazados = new ArrayList<>();
-
-        for (DetalleConteo detalleNuevo : nuevo.getDetalles()) {
-            DetalleConteo detalleExistente = existente.getDetalles().stream()
-                    .filter(detalle -> claveProducto(detalle).equals(claveProducto(detalleNuevo)))
-                    .findFirst()
-                    .orElse(null);
-
-            if (detalleExistente == null) {
-                detalleNuevo.setConteo(existente);
-                existente.getDetalles().add(detalleNuevo);
-                continue;
-            }
-
-            // Al volver a contar el mismo producto/lote se conserva la última cantidad ingresada.
-            detalleExistente.setCantidadFisica(detalleNuevo.getCantidadFisica());
-            detalleExistente.setFechaVencimiento(detalleNuevo.getFechaVencimiento());
-            detalleExistente.setObservaciones(detalleNuevo.getObservaciones());
-
-            List<DetalleConteo> repetidos = existente.getDetalles().stream()
-                    .filter(detalle -> detalle != detalleExistente)
-                    .filter(detalle -> claveProducto(detalle).equals(claveProducto(detalleNuevo)))
-                    .toList();
-            existente.getDetalles().removeAll(repetidos);
-            reemplazados.addAll(repetidos);
-        }
-        return reemplazados;
-    }
-
+    /** Dentro de un conteo, un producto se distingue por su lote. */
     private String claveProducto(DetalleConteo detalle) {
         return normalizarLote(detalle.getCodigoProducto()) + "|" + normalizarLote(detalle.getLote());
     }
@@ -297,19 +282,21 @@ public class ConteoService {
                                     + "stock inicial de este inventario."
                     ));
 
-            // Los datos identificadores provienen del snapshot.
+            // El producto proviene del snapshot.
             detalle.setCodigoProducto(producto.getCodigo());
             detalle.setNombreProducto(producto.getNombre());
             detalle.setFormato(producto.getFormato());
-            detalle.setLote(producto.getLote());
+            // El lote es el que se lee en el pallet y es opcional: nunca se reemplaza por el del stock.
+            detalle.setLote(textoONulo(normalizarLote(detalle.getLote())));
             detalle.setSnapshotId(producto.getId());
         }
 
-        java.util.Set<String> productos = new java.util.HashSet<>();
+        Set<String> productos = new HashSet<>();
         for (DetalleConteo detalle : registro.getDetalles()) {
             if (!productos.add(claveProducto(detalle))) {
-                throw new IllegalStateException("El producto " + detalle.getCodigoProducto()
-                        + " está repetido en este conteo. Regístralo en una sola fila con la cantidad total de la ubicación.");
+                throw new IllegalStateException(detalle.getLote() == null
+                        ? "El producto " + detalle.getCodigoProducto() + " está en más de una fila sin lote. Escribe el lote de cada una o júntalas en una sola."
+                        : "El producto " + detalle.getCodigoProducto() + " con lote " + detalle.getLote() + " está repetido. Júntalo en una sola fila con la cantidad total.");
             }
         }
     }

@@ -61,14 +61,24 @@ public class JpaStockPersistenceAdapter implements StockPersistencePort {
     }
 
     @Override
-    public void eliminar(Long id) {
-        stockRepository.deleteById(id);
+    public boolean eliminar(Long id) {
+        StockRecordEntity linea = stockRepository.buscarPorIdConProducto(id)
+                .orElseThrow(() -> new IllegalArgumentException("El registro de stock ya no existe."));
+        Long productoId = linea.getProducto().getId();
+        stockRepository.delete(linea);
         stockRepository.flush();
+        if (stockRepository.existePorProducto(productoId)) return false;
+        productoRepository.deleteById(productoId);
+        productoRepository.flush();
+        return true;
     }
 
     @Override
     public void eliminarTodos() {
+        // Los productos creados a mano que no tienen stock se conservan.
+        List<Long> productos = stockRepository.listarProductosConStock();
         stockRepository.deleteAllInBatch();
+        productoRepository.deleteAllByIdInBatch(productos);
     }
     @Override @Transactional(readOnly = true) public int totalRegistros() { return Math.toIntExact(stockRepository.count()); }
 

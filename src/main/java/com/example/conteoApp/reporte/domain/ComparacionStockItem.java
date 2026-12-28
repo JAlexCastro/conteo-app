@@ -5,9 +5,10 @@ import com.example.conteoApp.shared.util.FormatoNumeroChile;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
- * Un producto (código y lote) del inventario: la suma de sus líneas de stock inicial
+ * Un producto del inventario: la suma de sus líneas de stock inicial
  * comparada con la suma de lo contado en todas las ubicaciones.
  */
 public class ComparacionStockItem {
@@ -35,7 +36,14 @@ public class ComparacionStockItem {
     public String getNombre() { return nombre; }
     public Formato getFormato() { return formato; }
     public String getLote() { return lote; }
-    public String getLoteVisible() { return lote == null || lote.isBlank() ? "Sin lote" : lote; }
+    /** Lotes encontrados al contar; si aún no se cuenta, el del stock inicial. */
+    public String getLoteVisible() {
+        String contados = conteos.stream().map(ConteoProducto::lote)
+                .filter(valor -> valor != null && !valor.isBlank())
+                .distinct().sorted().collect(Collectors.joining(", "));
+        if (!contados.isEmpty()) return contados;
+        return lote == null || lote.isBlank() ? "Sin lote" : lote;
+    }
     public BigDecimal getStockInicial() { return stockInicial; }
     public BigDecimal getCantidadInventariada() { return cantidadInventariada; }
     public List<ConteoProducto> getConteos() { return conteos; }

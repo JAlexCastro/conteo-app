@@ -49,7 +49,7 @@ public class StockService {
     }
 
     @Transactional
-    public void eliminar(Long id) { stock.eliminar(id); }
+    public boolean eliminar(Long id) { return stock.eliminar(id); }
 
     @Transactional
     public void eliminarTodos() { stock.eliminarTodos(); }

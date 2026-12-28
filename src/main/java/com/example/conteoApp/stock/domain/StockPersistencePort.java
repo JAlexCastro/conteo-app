@@ -11,7 +11,8 @@ public interface StockPersistencePort {
     StockItem guardar(StockItem item);
     StockItem actualizar(Long id, StockItem item);
     void reemplazarTodos(List<StockItem> items);
-    void eliminar(Long id);
+    /** Elimina la línea y, si era la última de su producto, también el producto. Devuelve si se eliminó el producto. */
+    boolean eliminar(Long id);
     void eliminarTodos();
     int totalRegistros();
 }

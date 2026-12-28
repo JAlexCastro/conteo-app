@@ -95,7 +95,7 @@ class ConteoYCatalogoIntegrationTest {
 
         stockService.eliminarTodos();
 
-        assertEquals(1, productoService.buscar("EXC-1").size());
+        assertEquals(0, productoService.buscar("EXC-1").size());
         assertNotNull(productoService.obtener(sinStock.id()));
     }
 

@@ -176,7 +176,13 @@ class ComparacionYAccesosIntegrationTest {
             RegistroConteo registro = new RegistroConteo();
             registro.setBodegaId(bodega);
             registro.setDetalles(new ArrayList<>(List.of(detalle)));
-            conteoService.registrarConteo(inventario, registro, corregir);
+            if (corregir) {
+                RegistroConteo existente = inventarioService.obtenerInventario(inventario).getRegistros().stream()
+                        .filter(item -> item.getBodegaId().equals(bodega)).findFirst().orElseThrow();
+                conteoService.corregirConteo(inventario, existente.getId(), existente.getVersion(), registro);
+            } else {
+                conteoService.registrarConteo(inventario, registro);
+            }
         } finally {
             SecurityContextHolder.clearContext();
         }

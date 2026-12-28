@@ -41,6 +41,15 @@ public class JpaProductoPersistenceAdapter implements ProductoRepository {
         return repository.existsByCodigoIgnoreCaseAndIdNot(codigo, id);
     }
 
+    @Override @Transactional(readOnly = true)
+    public boolean tieneStock(Long id) { return repository.tieneStock(id); }
+
+    @Override
+    public void eliminar(Long id) {
+        repository.deleteById(id);
+        repository.flush();
+    }
+
     @Override
     public Producto guardar(Producto producto) {
         ProductoEntity entity = repository.findById(producto.id())

@@ -73,6 +73,19 @@ public class ProductoController {
         return "redirect:/productos?nuevo=true";
     }
 
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            productoService.eliminar(id);
+            redirect.addFlashAttribute("mensaje", "Producto eliminado correctamente.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        } catch (DataIntegrityViolationException ex) {
+            redirect.addFlashAttribute("error", "El producto recibió stock mientras lo eliminabas. Revisa Stock actual.");
+        }
+        return "redirect:/productos";
+    }
+
     @PostMapping("/{id}/guardar")
     public String guardar(
             @PathVariable Long id,

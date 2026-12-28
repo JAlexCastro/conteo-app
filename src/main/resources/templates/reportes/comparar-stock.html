@@ -112,7 +112,7 @@
                                         <li class="count-item" th:each="conteo : ${fila.conteos}"
                                             th:attr="data-user=${conteo.usuario},data-warehouse=${conteo.bodega},data-quantity=${conteo.cantidad}">
                                             <strong th:text="${conteo.cantidadChile}"></strong>
-                                            <span th:text="${conteo.usuario + ' · ' + conteo.bodega + (conteo.ubicacion != null ? ' · ' + conteo.ubicacion : '')}"></span>
+                                            <span th:text="${conteo.loteVisible + ' · ' + conteo.usuario + ' · ' + conteo.bodega + (conteo.ubicacion != null ? ' · ' + conteo.ubicacion : '')}"></span>
                                         </li>
                                     </ul>
                                 </details>

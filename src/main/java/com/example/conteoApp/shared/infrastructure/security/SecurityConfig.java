@@ -39,7 +39,9 @@ public class SecurityConfig {
                 // Solo redirige a la pantalla inicial de cada rol.
                 .requestMatchers(HttpMethod.GET, "/").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
                 .requestMatchers("/ws/**").hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")
-                .requestMatchers(HttpMethod.GET, "/inventarios/nuevo").hasAnyRole("MASTER", "FISCALIZADOR")
+                .requestMatchers(HttpMethod.GET, "/inventarios/nuevo", "/inventarios/*/exportar",
+                        "/inventarios/*/conteos/*/corregir")
+                    .hasAnyRole("MASTER", "FISCALIZADOR")
                 .requestMatchers(HttpMethod.GET, "/inventarios", "/inventarios/", "/inventarios/**",
                         "/stock/comparar", "/stock/comparar/**")
                     .hasAnyRole("MASTER", "FISCALIZADOR", "CONTADOR")

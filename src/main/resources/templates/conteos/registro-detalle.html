@@ -39,6 +39,11 @@
                 </div>
 
                 <div class="actions">
+                    <a th:if="${administrador and inventario.estado.name() == 'EN_EJECUCION'}"
+                       th:href="@{/inventarios/{id}/conteos/{registro}/corregir(id=${inventario.id},registro=${registro.id})}"
+                       class="btn-primary">
+                        Corregir conteo
+                    </a>
                     <a th:href="@{/inventarios/{id}(id=${inventario.id})}"
                        class="btn-secondary">
                         Volver al inventario
@@ -134,6 +139,8 @@
                             <th>Formato</th>
                             <th>Lote</th>
                             <th>Cantidad física</th>
+                            <th>Vencimiento</th>
+                            <th>Observaciones</th>
                         </tr>
                         </thead>
 
@@ -155,7 +162,7 @@
                                 KG
                             </td>
 
-                            <td th:text="${detalle.lote}">
+                            <td th:text="${detalle.lote ?: '-'}">
                                 L001
                             </td>
 
@@ -165,10 +172,14 @@
                                 </strong>
                             </td>
 
+                            <td th:text="${detalle.fechaVencimiento != null ? #temporals.format(detalle.fechaVencimiento, 'dd-MM-yyyy') : '-'}">-</td>
+
+                            <td th:text="${detalle.observaciones ?: '-'}">-</td>
+
                         </tr>
 
                         <tr th:if="${#lists.isEmpty(registro.detalles)}">
-                            <td colspan="6" class="empty-state">
+                            <td colspan="8" class="empty-state">
                                 Este registro no contiene productos.
                             </td>
                         </tr>

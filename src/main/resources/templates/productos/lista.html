@@ -200,6 +200,12 @@
                                     Editar
                                 </a>
 
+                                <form th:action="@{/productos/{id}/eliminar(id=${p.id})}"
+                                      method="post"
+                                      onsubmit="return confirm('¿Eliminar este producto del catálogo?')">
+                                    <button type="submit" class="action-delete">Eliminar</button>
+                                </form>
+
                             </td>
                         </tr>
 

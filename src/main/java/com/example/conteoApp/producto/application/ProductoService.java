@@ -35,6 +35,15 @@ public class ProductoService {
         return productos.crear(codigoNormalizado, nombreNormalizado, formato);
     }
 
+    public void eliminar(Long id) {
+        Producto producto = obtener(id);
+        if (productos.tieneStock(id)) {
+            throw new IllegalArgumentException("El producto " + producto.codigo()
+                    + " tiene stock. Elimínalo primero desde Stock actual.");
+        }
+        productos.eliminar(id);
+    }
+
     public Producto actualizar(Long id, String codigo, String nombre, com.example.conteoApp.producto.domain.Formato formato) {
         Producto actual = obtener(id);
         String codigoNormalizado = normalizar(codigo, "El código del producto es obligatorio.");

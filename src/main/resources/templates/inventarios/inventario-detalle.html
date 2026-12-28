@@ -65,7 +65,13 @@
 
                     <a th:href="@{/stock/comparar(inventarioId=${inventario.id})}"
                        class="btn-secondary">
-                        Comparar con stock actual
+                        Comparar con stock inicial
+                    </a>
+
+                    <a th:if="${administrador}"
+                       th:href="@{/inventarios/{id}/exportar(id=${inventario.id})}"
+                       class="btn-secondary">
+                        Exportar inventariado
                     </a>
 
                 </div>
@@ -148,7 +154,7 @@
                         <h2>Avance del inventario</h2>
 
                         <p>
-                            Seguimiento de las ubicaciones contabilizadas.
+                            Posiciones de rack contabilizadas. Las bodegas a piso no se incluyen.
                         </p>
                     </div>
 
@@ -201,7 +207,7 @@
                     <label for="buscarConteoProducto">Buscar producto en los conteos</label>
                     <input id="buscarConteoProducto"
                            type="search"
-                           placeholder="Código o nombre del producto..."
+                           placeholder="Código, nombre o lote..."
                            autocomplete="off">
                     <span id="conteosVisibles" aria-live="polite"></span>
                 </div>
@@ -271,7 +277,7 @@
                                     : 0}">0</span>
                                 <span hidden class="registro-productos-search">
                                 <span th:each="detalle : ${registro.detalles}"
-                                      th:text="${detalle.codigoProducto + ' ' + detalle.nombreProducto + ' ' + detalle.lote}">
+                                      th:text="${detalle.codigoProducto + ' ' + detalle.nombreProducto + ' ' + (detalle.lote ?: '')}">
                                 </span>
                                 </span>
                             </td>

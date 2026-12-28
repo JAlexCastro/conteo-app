@@ -78,10 +78,15 @@ public class StockController {
             @PathVariable Long id,
             RedirectAttributes redirect) {
 
-        stockService.eliminar(id);
+        try {
+            boolean productoEliminado = stockService.eliminar(id);
 
-        redirect.addFlashAttribute(
-                "mensaje", "Registro eliminado correctamente.");
+            redirect.addFlashAttribute("mensaje", productoEliminado
+                    ? "Se eliminó el stock y también el producto del catálogo."
+                    : "Se eliminó esta línea de stock. El producto sigue en el catálogo porque tiene otras líneas.");
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
 
         return "redirect:/stock/actual";
     }
@@ -94,7 +99,7 @@ public class StockController {
         stockService.eliminarTodos();
 
         redirect.addFlashAttribute(
-                "mensaje", "Se eliminó todo el stock actual.");
+                "mensaje", "Se eliminó todo el stock actual y sus productos del catálogo.");
 
         return "redirect:/stock/actual";
     }

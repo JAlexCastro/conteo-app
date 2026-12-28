@@ -136,14 +136,85 @@ public class InventarioController {
             return "redirect:/inventarios/" + id;
         }
 
+        Object pendiente = model.asMap().get("registroPendiente");
+        ConteoForm formulario = pendiente instanceof ConteoForm form ? form : new ConteoForm();
+        if (formulario.getEnvioId() == null || formulario.getEnvioId().isBlank()) {
+            formulario.setEnvioId(java.util.UUID.randomUUID().toString());
+        }
+        model.addAttribute("bodegas", bodegaService.listarBodegas());
+        return mostrarConteo(inventario, formulario, model, authentication);
+    }
+
+    // CORRECCIÓN DE UN CONTEO EXISTENTE
+    @GetMapping("/{id}/conteos/{registroId}/corregir")
+    public String mostrarCorreccion(
+            @PathVariable Long id,
+            @PathVariable Long registroId,
+            Model model,
+            Authentication authentication,
+            RedirectAttributes redirect) {
+
+        Inventario inventario = inventarioService.obtenerInventario(id);
+        RegistroConteo registro = inventario.getRegistros().stream()
+                .filter(item -> item.getId().equals(registroId))
+                .findFirst().orElse(null);
+        if (registro == null || inventario.getEstado() != EstadoInventario.EN_EJECUCION) {
+            redirect.addFlashAttribute("error", "Este conteo ya no se puede corregir.");
+            return "redirect:/inventarios/" + id;
+        }
+        Object pendiente = model.asMap().get("registroPendiente");
+        ConteoForm formulario = pendiente instanceof ConteoForm form ? form : ConteoForm.from(registro);
+        model.addAttribute("correccionId", registroId);
+        model.addAttribute("correccionUbicacion", describirUbicacion(registro));
+        return mostrarConteo(inventario, formulario, model, authentication);
+    }
+
+    @PostMapping("/{id}/conteos/{registroId}/corregir")
+    public String corregirConteo(
+            @PathVariable Long id,
+            @PathVariable Long registroId,
+            @ModelAttribute("registro") @jakarta.validation.Valid ConteoForm registro,
+            org.springframework.validation.BindingResult bindingResult,
+            RedirectAttributes redirect) {
+
+        String error;
+        if (bindingResult.hasErrors()) {
+            error = "Revisa los datos: cada fila necesita un producto y una cantidad válida.";
+        } else {
+            try {
+                conteoService.corregirConteo(id, registroId, registro.getVersion(), registro.toDomain());
+                redirect.addFlashAttribute("mensaje", "Conteo corregido correctamente.");
+                return "redirect:/inventarios/" + id;
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                error = ex.getMessage();
+            } catch (DataAccessException ex) {
+                error = "No se pudo guardar la corrección porque los datos cambiaron. Vuelve a abrir el conteo.";
+            }
+        }
+        redirect.addFlashAttribute("registroPendiente", registro);
+        redirect.addFlashAttribute("error", error);
+        return "redirect:/inventarios/" + id + "/conteos/" + registroId + "/corregir";
+    }
+
+    private String describirUbicacion(RegistroConteo registro) {
+        Bodega bodega = bodegaService.obtenerBodega(registro.getBodegaId());
+        if (bodega == null) return "Bodega no disponible";
+        java.util.StringJoiner texto = new java.util.StringJoiner(" · ");
+        texto.add(bodega.getNombre());
+        Rack rack = registro.getRackId() == null ? null : bodegaService.obtenerRack(bodega, registro.getRackId());
+        if (rack != null) texto.add("Rack " + rack.getCodigo());
+        if (registro.getFila() != null) texto.add("ROW " + registro.getFila());
+        if (registro.getPosicion() != null) texto.add("Pos. " + registro.getPosicion());
+        return texto.toString();
+    }
+
+    private String mostrarConteo(Inventario inventario, ConteoForm formulario, Model model,
+                                 Authentication authentication) {
         model.addAttribute("inventario", inventario);
         boolean administrador = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_MASTER")
                         || authority.getAuthority().equals("ROLE_FISCALIZADOR"));
         model.addAttribute("urlVolverInventarios", administrador ? "/inventarios" : "/inventarios/contar");
-        Object registroPendiente = model.asMap().get("registroPendiente");
-        ConteoForm formulario = registroPendiente instanceof ConteoForm
-                ? (ConteoForm) registroPendiente : new ConteoForm();
         if (formulario.getDetalles() == null || formulario.getDetalles().isEmpty()) {
             formulario.setDetalles(new java.util.ArrayList<>(java.util.List.of(new DetalleConteoForm())));
         }
@@ -153,12 +224,6 @@ public class InventarioController {
                 .findFirst()
                 .ifPresent(linea -> detalle.mostrarProducto(linea.getCodigo(), linea.getNombre())));
         model.addAttribute("registro", formulario);
-        model.addAttribute("confirmarActualizacion",
-                Boolean.TRUE.equals(model.asMap().get("confirmarActualizacion")));
-        model.addAttribute(
-                "bodegas",
-                bodegaService.listarBodegas()
-        );
 
         // IMPORTANTE: usar la fotografía del inventario,
         // no el catálogo general de productos.
@@ -182,7 +247,6 @@ public class InventarioController {
             @PathVariable Long id,
             @ModelAttribute("registro") @jakarta.validation.Valid ConteoForm registro,
             org.springframework.validation.BindingResult bindingResult,
-            @RequestParam(defaultValue = "false") boolean actualizarExistente,
             RedirectAttributes redirect,
             Authentication authentication) {
 
@@ -192,26 +256,22 @@ public class InventarioController {
                 redirect.addFlashAttribute("error", bindingResult.getAllErrors().get(0).getDefaultMessage());
                 return "redirect:/inventarios/" + id + "/conteo";
             }
-            conteoService.registrarConteo(id, registro.toDomain(), actualizarExistente);
-            redirect.addFlashAttribute("mensaje", actualizarExistente
-                    ? "Conteo actualizado correctamente."
-                    : "Conteo registrado correctamente.");
+            conteoService.registrarConteo(id, registro.toDomain());
+            redirect.addFlashAttribute("mensaje", "Conteo registrado correctamente.");
             boolean contador = authentication.getAuthorities().stream()
                     .anyMatch(authority -> authority.getAuthority().equals("ROLE_CONTADOR"));
             return contador ? "redirect:/inventarios/contar" : "redirect:/inventarios/" + id;
         } catch (UbicacionYaContadaException ex) {
             redirect.addFlashAttribute("registroPendiente", registro);
-            redirect.addFlashAttribute("confirmarActualizacion", true);
-            redirect.addFlashAttribute("mensaje", ex.getMessage());
+            redirect.addFlashAttribute("error", ex.getMessage());
+            redirect.addFlashAttribute("registroExistenteId", ex.getRegistroId());
             return "redirect:/inventarios/" + id + "/conteo";
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("registroPendiente", registro);
-            redirect.addFlashAttribute("confirmarActualizacion", false);
             redirect.addFlashAttribute("error", ex.getMessage());
             return "redirect:/inventarios/" + id + "/conteo";
         } catch (DataAccessException ex) {
             redirect.addFlashAttribute("registroPendiente", registro);
-            redirect.addFlashAttribute("confirmarActualizacion", false);
             redirect.addFlashAttribute("error", "No se pudo guardar el conteo porque los datos cambiaron. Recarga el inventario y vuelve a intentarlo.");
             return "redirect:/inventarios/" + id + "/conteo";
         }

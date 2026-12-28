@@ -180,6 +180,9 @@
                                 <a class="inventory-action inventory-action-compare" th:href="@{/stock/comparar(inventarioId=${inventario.id})}">
                                     Comparar stock
                                 </a>
+                                <a th:if="${administrador}" class="inventory-action inventory-action-compare" th:href="@{/inventarios/{id}/exportar(id=${inventario.id})}">
+                                    Exportar inventariado
+                                </a>
                                 </div>
                             </td>
 

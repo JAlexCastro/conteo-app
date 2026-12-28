@@ -136,7 +136,7 @@ class PublicacionIntegrationTest {
             RegistroConteo registro = new RegistroConteo();
             registro.setBodegaId(bodega);
             registro.setDetalles(new ArrayList<>(List.of(detalle)));
-            conteoService.registrarConteo(inventario, registro, false);
+            conteoService.registrarConteo(inventario, registro);
         } finally {
             SecurityContextHolder.clearContext();
         }

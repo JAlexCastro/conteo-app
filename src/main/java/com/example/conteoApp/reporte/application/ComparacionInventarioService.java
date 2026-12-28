@@ -68,7 +68,7 @@ public class ComparacionInventarioService {
             for (DetalleConteo detalle : registro.getDetalles()) {
                 Acumulado producto = productoPorLinea.get(detalle.getSnapshotId());
                 if (producto == null) continue;
-                producto.conteos.add(new ConteoProducto(detalle.getCantidadFisica(),
+                producto.conteos.add(new ConteoProducto(detalle.getCantidadFisica(), detalle.getLote(),
                         usuario == null ? "Sin usuario" : usuario,
                         bodega == null ? "No disponible" : bodega.getNombre(),
                         ubicacion(registro, bodega)));
